@@ -1,0 +1,59 @@
+/* Botón y separador del acceso con Google (login y registro) */
+.separador-google {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: #6b7280;
+    font-size: 12px;
+}
+
+.separador-google::before,
+.separador-google::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background-color: #d1d5db;
+}
+
+.btn-google {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    background-color: #ffffff;
+    border: 1px solid #d1d5db;
+    color: #1f2937;
+    border-radius: 20px;
+    height: 38px;
+    font-size: 13px;
+}
+
+.btn-google:hover {
+    background-color: #f3f4f6;
+    border-color: #9ca3af;
+    color: #1f2937;
+}
+
+.btn-google:focus-visible {
+    outline: 3px solid #4fe8e0;
+    outline-offset: 2px;
+}
+
+/* ───────── Modo oscuro (paleta en app/tema-oscuro.css) ───────── */
+html[data-tema="oscuro"] .separador-google {
+    color: var(--muted);
+}
+html[data-tema="oscuro"] .separador-google::before,
+html[data-tema="oscuro"] .separador-google::after {
+    background-color: rgba(160, 190, 225, 0.25);
+}
+html[data-tema="oscuro"] .btn-google {
+    background-color: #131314;
+    border-color: #8e918f;
+    color: #e3e3e3;
+}
+html[data-tema="oscuro"] .btn-google:hover {
+    background-color: #1f1f20;
+    border-color: #b5b8b6;
+    color: #ffffff;
+}

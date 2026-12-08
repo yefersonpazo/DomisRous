@@ -1,0 +1,16 @@
+/* El contenido hereda el color claro del body; las tarjetas tienen fondo claro. */
+.calificaciones-view,
+.solicitudes-view {
+  color: #0b1922;
+}
+
+.calificaciones-view .panel-lateral,
+.solicitudes-view .panel-lateral {
+  color: #0b1922;
+}
+
+/* ───────── Modo oscuro (paleta en app/tema-oscuro.css) ───────── */
+html[data-tema="oscuro"] .calificaciones-view,
+html[data-tema="oscuro"] .calificaciones-view .panel-lateral {
+  color: var(--foreground);
+}

@@ -1,0 +1,41 @@
+﻿# Node.js
+node_modules/
+npm-debug.log
+yarn-error.log
+.next
+
+# Build
+.next/
+dist/
+build/
+.next/dev
+
+# Configuración local
+.env
+.env.local
+.env.development
+.env.production
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+# Scripts de Base de datos
+appsettings.json
+appsettings.Development.json
+secrets.json
+.env
+.vs/
+bin/
+obj/
+.vs/
+bin/
+obj/
+Pr_Cozymov/
+
+Database/*
+Proyecto/*
+
+# Boveda local de Obsidian
+Tablas_ccozy/
+Obsidian/

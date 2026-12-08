@@ -1,0 +1,16 @@
+.selector-hora {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.selector-hora .form-select {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-right: 1.75rem;
+  background-position: right 0.5rem center;
+}
+
+.selector-hora-separador {
+  font-weight: 600;
+}

@@ -1,0 +1,57 @@
+.terminos-pagina {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 24px 0;
+}
+
+.terminos-tarjeta {
+  width: min(850px, calc(100% - 2rem));
+}
+
+.terminos-indice {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #d9dee5;
+}
+
+.terminos-indice a {
+  color: #244b7a;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.terminos-indice a:hover {
+  text-decoration: underline;
+}
+
+.terminos-seccion {
+  margin-bottom: 20px;
+  scroll-margin-top: 16px;
+}
+
+.terminos-seccion h2 {
+  color: #244b7a;
+}
+
+.terminos-seccion li {
+  margin-bottom: 6px;
+}
+
+.terminos-contacto {
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid #d9dee5;
+}
+
+/* ───────── Modo oscuro (paleta en app/tema-oscuro.css) ───────── */
+html[data-tema="oscuro"] .terminos-indice,
+html[data-tema="oscuro"] .terminos-contacto {
+  border-color: rgba(160, 190, 225, 0.22);
+}
+html[data-tema="oscuro"] .terminos-indice a,
+html[data-tema="oscuro"] .terminos-seccion h2 {
+  color: var(--texto-acento);
+}

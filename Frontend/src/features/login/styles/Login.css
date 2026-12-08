@@ -1,0 +1,156 @@
+/* Estilos visuales de la pantalla de inicio de sesión. */
+body {
+    background:
+        radial-gradient(circle at 15% 15%, rgba(56, 103, 169, 0.10), transparent 28rem),
+        radial-gradient(circle at 85% 85%, rgba(42, 167, 161, 0.08), transparent 24rem),
+        #f7f8fa;
+    min-height: 100vh;
+}
+
+/* Tarjeta principal */
+
+.contenedor {
+    background-color: #ffffff;
+    width: min(460px, calc(100vw - 32px));
+    min-height: 520px;
+    border: 1px solid rgba(23, 33, 43, 0.10);
+    border-radius: 20px;
+    box-shadow:
+        0 2px 4px rgba(15, 23, 42, 0.04),
+        0 20px 50px rgba(15, 23, 42, 0.10);
+}
+
+/* Logo */
+
+.logo {
+    font-weight: 800;
+    font-size: 20px;
+    color: #3867a9;
+    letter-spacing: -0.02em;
+}
+
+/* Título */
+
+.titulo {
+    color: #17212b;
+    font-size: 28px;
+    font-weight: 750;
+    letter-spacing: -0.02em;
+}
+
+/* Formulario */
+
+.formulario {
+    width: min(340px, 100%);
+}
+
+/* Texto de los campos */
+
+.form-label {
+    color: #344252;
+    font-size: 14px;
+    font-weight: 650;
+    margin-bottom: 6px;
+}
+
+/* Campos de correo y contraseña */
+
+.form-control {
+    border: 1px solid rgba(23, 33, 43, 0.14);
+    border-radius: 10px;
+    height: 44px;
+    font-size: 15px;
+    padding-left: 14px;
+    background-color: #fafbfc;
+}
+
+/* Cuando seleccionamos un campo */
+
+.form-control:focus {
+    border-color: rgba(56, 103, 169, 0.55);
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(56, 103, 169, 0.12);
+}
+
+/* Botón Iniciar sesión */
+
+.btn-login {
+    background-color: #3867a9;
+    border: 1px solid #3867a9;
+    color: #ffffff;
+    border-radius: 10px;
+    height: 44px;
+    font-size: 15px;
+    box-shadow: 0 6px 16px rgba(56, 103, 169, 0.18);
+}
+
+/* Botón Registrarse */
+
+.btn-crear {
+    background-color: #ffffff;
+    border: 1px solid rgba(23, 33, 43, 0.14);
+    color: #344252;
+    border-radius: 10px;
+    height: 44px;
+    font-size: 15px;
+}
+
+/* Efecto al pasar el mouse */
+
+.btn-crear:hover,
+.btn-login:hover {
+    color: #ffffff;
+    background-color: #244b7a;
+    border-color: #244b7a;
+    transform: translateY(-1px);
+}
+
+/* Botón "Instalar app": solo aparece si el navegador permite instalar */
+.btn-instalar-app {
+    background-color: transparent;
+    border: 1px dashed rgba(56, 103, 169, 0.55);
+    color: #3867a9;
+    border-radius: 10px;
+    height: 44px;
+    font-size: 15px;
+}
+
+.btn-instalar-app:hover,
+.btn-instalar-app:focus-visible {
+    background-color: #edf4fb;
+    color: #244b7a;
+    border-color: #3867a9;
+}
+
+/* ───────── Modo oscuro (paleta en app/tema-oscuro.css) ───────── */
+html[data-tema="oscuro"] .contenedor {
+    background-color: var(--surface);
+    border-color: rgba(160, 190, 225, 0.18);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+}
+html[data-tema="oscuro"] .logo {
+    color: var(--texto-acento);
+}
+html[data-tema="oscuro"] .titulo {
+    color: var(--foreground);
+}
+html[data-tema="oscuro"] .btn-crear {
+    background-color: var(--surface-raised);
+    border-color: rgba(160, 190, 225, 0.26);
+    color: var(--foreground);
+}
+html[data-tema="oscuro"] .btn-crear:hover {
+    color: #ffffff;
+    background-color: #3867a9;
+    border-color: #3867a9;
+}
+html[data-tema="oscuro"] .btn-instalar-app {
+    border-color: rgba(140, 196, 255, 0.55);
+    color: var(--texto-acento);
+}
+html[data-tema="oscuro"] .btn-instalar-app:hover,
+html[data-tema="oscuro"] .btn-instalar-app:focus-visible {
+    background-color: var(--brand-soft);
+    color: #ffffff;
+    border-color: #8cc4ff;
+}
