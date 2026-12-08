@@ -1,0 +1,213 @@
+{
+  "main": {
+    "id": "991572059f694e31",
+    "type": "split",
+    "children": [
+      {
+        "id": "fa5b3a48f0c16973",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "625365c8e85b6d66",
+            "type": "leaf",
+            "state": {
+              "type": "graph",
+              "state": {},
+              "icon": "lucide-git-fork",
+              "title": "Vista gráfica"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "vertical"
+  },
+  "left": {
+    "id": "324d2095f68a6393",
+    "type": "split",
+    "children": [
+      {
+        "id": "c571f7eaf721276d",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "5363fafda3f25dfb",
+            "type": "leaf",
+            "state": {
+              "type": "file-explorer",
+              "state": {
+                "sortOrder": "alphabetical",
+                "autoReveal": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-folder-closed",
+              "title": "Explorador de archivos"
+            }
+          },
+          {
+            "id": "9d54254200cb8eab",
+            "type": "leaf",
+            "state": {
+              "type": "search",
+              "state": {
+                "query": "",
+                "matchingCase": false,
+                "explainSearch": false,
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical"
+              },
+              "icon": "lucide-search",
+              "title": "Buscar"
+            }
+          },
+          {
+            "id": "ff22aadd4a52f0e0",
+            "type": "leaf",
+            "state": {
+              "type": "bookmarks",
+              "state": {
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-bookmark",
+              "title": "Marcadores"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300
+  },
+  "right": {
+    "id": "e13251164f28c81b",
+    "type": "split",
+    "children": [
+      {
+        "id": "07e0b4e390773e22",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "0ed7d1ffea62a202",
+            "type": "leaf",
+            "state": {
+              "type": "backlink",
+              "state": {
+                "file": "Bienvenido.md",
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical",
+                "showSearch": false,
+                "searchQuery": "",
+                "backlinkCollapsed": false,
+                "unlinkedCollapsed": false
+              },
+              "icon": "links-coming-in",
+              "title": "Enlaces entrantes"
+            }
+          },
+          {
+            "id": "231c064ef556483d",
+            "type": "leaf",
+            "state": {
+              "type": "outgoing-link",
+              "state": {
+                "file": "Bienvenido.md",
+                "linksCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-going-out",
+              "title": "Enlaces salientes"
+            }
+          },
+          {
+            "id": "28d4171cffb25a09",
+            "type": "leaf",
+            "state": {
+              "type": "tag",
+              "state": {
+                "sortOrder": "frequency",
+                "useHierarchy": true,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-tags",
+              "title": "Etiquetas"
+            }
+          },
+          {
+            "id": "7550e58fda07d3cd",
+            "type": "leaf",
+            "state": {
+              "type": "all-properties",
+              "state": {
+                "sortOrder": "frequency",
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-archive",
+              "title": "Todas las propiedades"
+            }
+          },
+          {
+            "id": "5cebe715aa349b04",
+            "type": "leaf",
+            "state": {
+              "type": "outline",
+              "state": {
+                "followCursor": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-list",
+              "title": "Esquema"
+            }
+          }
+        ],
+        "currentTab": 4
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300,
+    "collapsed": true
+  },
+  "left-ribbon": {
+    "hiddenItems": {
+      "switcher:Abrir selector rápido": false,
+      "graph:Abrir vista gráfica": false,
+      "canvas:Crear nuevo lienzo": false,
+      "daily-notes:Abrir la nota de hoy": false,
+      "templates:Insertar plantilla": false,
+      "command-palette:Abrir paleta de comandos": false,
+      "bases:Crear nueva base": false
+    }
+  },
+  "active": "625365c8e85b6d66",
+  "lastOpenFiles": [
+    "cree un enlace.md",
+    "Dominio - Reserva.md",
+    "Bienvenido.md",
+    "Dominio - Viaje.md",
+    "Dominio - Usuario.md",
+    "Dominio - Mensajes.md",
+    "Flujo - Viajes.md",
+    "Flujo - Sesión.md",
+    "Dominio - Vehículo.md",
+    "Mapa - Datos.md",
+    "Mapa - Backend.md",
+    "Mapa - Frontend.md",
+    "Mapa - Arquitectura.md",
+    "Mapa - Inicio.md",
+    "03 - Backend y dominio.md",
+    "01 - Arquitectura.md",
+    "02 - Frontend.md",
+    "04 - Datos y desarrollo.md",
+    "00 - Cozymov.md",
+    "Dominio - Reservas.md",
+    "Dominio - Vehículos.md",
+    "Dominio - Viajes.md",
+    "Dominio - Usuarios.md"
+  ]
+}
