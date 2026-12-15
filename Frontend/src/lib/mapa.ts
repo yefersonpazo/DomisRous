@@ -13,16 +13,11 @@ export type RutaOsrm = {
   duracionSegundos: number;
 };
 
-/** Centro de Valledupar y caja [oeste, sur, este, norte] usada para acotar las búsquedas. */
+/**
+ * Centro de Valledupar. La caja de búsqueda y las URL de MapTiler y OSRM viven en
+ * `app/api/mapa/route.ts`, que es quien llama a esos servicios.
+ */
 export const CENTRO_VALLEDUPAR: Coordenada = [10.4631, -73.2532];
-const CAJA_VALLEDUPAR = [-73.33, 10.38, -73.17, 10.54];
-
-const TIPOS_GENERICOS = new Set([
-  "country", "region", "subregion", "county", "joint_municipality", "joint_submunicipality",
-  "municipality", "municipal_district", "locality", "place", "continental_marine",
-]);
-const URL_MAPTILER = "https://api.maptiler.com/geocoding";
-const URL_OSRM = "https://router.project-osrm.org/route/v1/driving";
 
 /**
  * Busca direcciones y barrios de Valledupar con la geocodificación de MapTiler.

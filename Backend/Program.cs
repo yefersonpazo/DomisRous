@@ -55,10 +55,8 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 // Add services to the container.
 
 builder.Services.AddControllers();
+// Documento OpenAPI en /openapi/v1.json (solo en desarrollo); Swagger UI lo muestra.
 builder.Services.AddOpenApi();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
 // El navegador nunca llama a esta API: lo hace el servidor de Next.js, al que
 // CORS no aplica. Por eso no se permite ningún origen salvo los que se declaren
 // en Cors:OrigenesPermitidos (separados por coma).
@@ -77,7 +75,6 @@ builder.Services.AddSingleton(TimeProvider.System);
 // Registro de vehículos: el almacén guarda los archivos en Supabase Storage.
 builder.Services.AddHttpClient<IAlmacenArchivos, SupabaseAlmacenArchivos>();
 builder.Services.AddScoped<VehiculoRegistroService>();
-builder.Services.AddScoped<CopiaFotosPerfilVehiculo>();
 builder.Services.AddSingleton<LimitadorIntentos>();
 
 // Tiempo real (SignalR). El navegador conecta al Hub directamente con un ticket de un
@@ -137,14 +134,6 @@ if (!app.Environment.IsDevelopment() &&
 {
     app.Logger.LogWarning(
         "TiempoReal:OrigenesPermitidos está vacío: ningún navegador podrá conectar al Hub y la aplicación usará solo HTTP.");
-}
-
-// Paso único antes de la migración QuitarFotoPerfilVehiculo: corre sin aplicar
-// migraciones, porque necesita la columna vehiculo.foto_perfil que esa migración borra.
-if (args.Contains(CopiaFotosPerfilVehiculo.Argumento))
-{
-    Environment.ExitCode = await CopiaFotosPerfilVehiculo.EjecutarAsync(app.Services);
-    return;
 }
 
 // En desarrollo, garantiza que la base configurada contiene también las tablas

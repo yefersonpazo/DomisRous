@@ -2,39 +2,35 @@
 node_modules/
 npm-debug.log
 yarn-error.log
-.next
 
-# Build
+# Build (Next.js y .NET)
 .next/
 dist/
 build/
-.next/dev
+bin/
+obj/
 
-# Configuración local
+# Configuración local y secretos
 .env
 .env.local
 .env.development
 .env.production
+appsettings.json
+appsettings.Development.json
+secrets.json
+
+# Editores e IDE
+.vs/
+*.user
 
 # Sistema operativo
 .DS_Store
 Thumbs.db
 
-# Scripts de Base de datos
-appsettings.json
-appsettings.Development.json
-secrets.json
-.env
-.vs/
-bin/
-obj/
-.vs/
-bin/
-obj/
-Pr_Cozymov/
-
+# Datos y notas locales
 Database/*
 Proyecto/*
+Pr_Cozymov/
 
 # Boveda local de Obsidian
 Tablas_ccozy/
