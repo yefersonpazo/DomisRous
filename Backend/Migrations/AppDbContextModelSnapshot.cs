@@ -22,6 +22,43 @@ namespace Backend.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Backend.Models.BitacoraCentral", b =>
+                {
+                    b.Property<long>("IdBitacora")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_bitacora");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("IdBitacora"));
+
+                    b.Property<string>("Accion")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("accion");
+
+                    b.Property<string>("Detalle")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("detalle");
+
+                    b.Property<DateTime>("Fecha")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha");
+
+                    b.Property<int?>("IdAutor")
+                        .HasColumnType("integer")
+                        .HasColumnName("id_autor");
+
+                    b.HasKey("IdBitacora");
+
+                    b.HasIndex("Fecha");
+
+                    b.HasIndex("IdAutor");
+
+                    b.ToTable("bitacora_central", (string)null);
+                });
+
             modelBuilder.Entity("Backend.Models.Calificacion", b =>
                 {
                     b.Property<long>("IdCalificacion")
@@ -64,6 +101,234 @@ namespace Backend.Migrations
                         {
                             t.HasCheckConstraint("CK_calificacion_puntuacion", "\"puntuacion\" BETWEEN 1 AND 5");
                         });
+                });
+
+            modelBuilder.Entity("Backend.Models.ClienteCentral", b =>
+                {
+                    b.Property<long>("IdCliente")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_cliente");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("IdCliente"));
+
+                    b.Property<string>("Barrio")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("barrio");
+
+                    b.Property<bool>("Bloqueado")
+                        .HasColumnType("boolean")
+                        .HasColumnName("bloqueado");
+
+                    b.Property<string>("Correo")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("correo");
+
+                    b.Property<string>("Direccion")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("direccion");
+
+                    b.Property<DateTime>("FechaActualizacion")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha_actualizacion");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha_creacion");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("nombre");
+
+                    b.Property<string>("Notas")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("notas");
+
+                    b.Property<string>("Telefono")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("telefono");
+
+                    b.HasKey("IdCliente");
+
+                    b.HasIndex("Telefono");
+
+                    b.ToTable("cliente_central", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_cliente_central_telefono", "telefono IS NULL OR telefono ~ '^3[0-9]{9}$'");
+                        });
+                });
+
+            modelBuilder.Entity("Backend.Models.Comercio", b =>
+                {
+                    b.Property<long>("IdComercio")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_comercio");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("IdComercio"));
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("boolean")
+                        .HasColumnName("activo");
+
+                    b.Property<string>("Barrio")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("barrio");
+
+                    b.Property<string>("Categoria")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("categoria");
+
+                    b.Property<string>("Contacto")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("contacto");
+
+                    b.Property<string>("Correo")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("correo");
+
+                    b.Property<string>("Direccion")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("direccion");
+
+                    b.Property<DateTime>("FechaActualizacion")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha_actualizacion");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha_creacion");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("nombre");
+
+                    b.Property<string>("Telefono")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("telefono");
+
+                    b.HasKey("IdComercio");
+
+                    b.ToTable("comercio", (string)null);
+                });
+
+            modelBuilder.Entity("Backend.Models.Cupon", b =>
+                {
+                    b.Property<long>("IdCupon")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_cupon");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("IdCupon"));
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("boolean")
+                        .HasColumnName("activo");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("codigo");
+
+                    b.Property<string>("Descripcion")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("descripcion");
+
+                    b.Property<DateOnly?>("Desde")
+                        .HasColumnType("date")
+                        .HasColumnName("desde");
+
+                    b.Property<DateTime>("FechaActualizacion")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha_actualizacion");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha_creacion");
+
+                    b.Property<DateOnly?>("Hasta")
+                        .HasColumnType("date")
+                        .HasColumnName("hasta");
+
+                    b.Property<int?>("Minimo")
+                        .HasColumnType("integer")
+                        .HasColumnName("minimo");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("tipo");
+
+                    b.Property<int>("Usos")
+                        .HasColumnType("integer")
+                        .HasColumnName("usos");
+
+                    b.Property<int?>("UsosMaximos")
+                        .HasColumnType("integer")
+                        .HasColumnName("usos_maximos");
+
+                    b.Property<int>("Valor")
+                        .HasColumnType("integer")
+                        .HasColumnName("valor");
+
+                    b.HasKey("IdCupon");
+
+                    b.HasIndex("Codigo")
+                        .IsUnique();
+
+                    b.ToTable("cupon", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_cupon_codigo", "codigo ~ '^[A-Z0-9]{4,20}$'");
+
+                            t.HasCheckConstraint("ck_cupon_minimo", "minimo IS NULL OR minimo >= 0");
+
+                            t.HasCheckConstraint("ck_cupon_tipo", "tipo IN ('porcentaje', 'valor', 'envio_gratis')");
+
+                            t.HasCheckConstraint("ck_cupon_usos", "usos >= 0 AND (usos_maximos IS NULL OR usos_maximos >= 1)");
+
+                            t.HasCheckConstraint("ck_cupon_valor", "(tipo = 'porcentaje' AND valor BETWEEN 1 AND 100) OR (tipo = 'valor' AND valor >= 500) OR (tipo = 'envio_gratis' AND valor = 0)");
+
+                            t.HasCheckConstraint("ck_cupon_vigencia", "desde IS NULL OR hasta IS NULL OR hasta >= desde");
+                        });
+                });
+
+            modelBuilder.Entity("Backend.Models.DisponibilidadDomiciliario", b =>
+                {
+                    b.Property<int>("IdUsuario")
+                        .HasColumnType("integer")
+                        .HasColumnName("id_usuario");
+
+                    b.Property<bool>("Conectado")
+                        .HasColumnType("boolean")
+                        .HasColumnName("conectado");
+
+                    b.Property<DateTime>("FechaActualizacion")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha_actualizacion");
+
+                    b.HasKey("IdUsuario");
+
+                    b.HasIndex("Conectado");
+
+                    b.ToTable("disponibilidad_domiciliario", (string)null);
                 });
 
             modelBuilder.Entity("Backend.Models.IdentidadExterna", b =>
@@ -198,6 +463,466 @@ namespace Backend.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Backend.Models.NotificacionCentral", b =>
+                {
+                    b.Property<long>("IdNotificacion")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_notificacion");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("IdNotificacion"));
+
+                    b.Property<string>("Canal")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("canal");
+
+                    b.Property<string>("Destinatario")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("destinatario");
+
+                    b.Property<DateTime>("Fecha")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha");
+
+                    b.Property<int?>("IdAutor")
+                        .HasColumnType("integer")
+                        .HasColumnName("id_autor");
+
+                    b.Property<long?>("IdPedido")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_pedido");
+
+                    b.Property<string>("Mensaje")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("mensaje");
+
+                    b.HasKey("IdNotificacion");
+
+                    b.HasIndex("Fecha");
+
+                    b.HasIndex("IdAutor");
+
+                    b.HasIndex("IdPedido");
+
+                    b.ToTable("notificacion_central", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_notificacion_central_canal", "canal IN ('whatsapp', 'llamada', 'sms', 'correo')");
+                        });
+                });
+
+            modelBuilder.Entity("Backend.Models.Pedido", b =>
+                {
+                    b.Property<long>("IdPedido")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_pedido");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("IdPedido"));
+
+                    b.Property<short?>("Calificacion")
+                        .HasColumnType("smallint")
+                        .HasColumnName("calificacion");
+
+                    b.Property<string>("Canal")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("canal");
+
+                    b.Property<string>("ComentarioCalificacion")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("comentario_calificacion");
+
+                    b.Property<string>("Descripcion")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("descripcion");
+
+                    b.Property<int>("DistanciaMetros")
+                        .HasColumnType("integer")
+                        .HasColumnName("distancia_metros");
+
+                    b.Property<string>("DomiciliarioNombre")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("domiciliario_nombre");
+
+                    b.Property<string>("DomiciliarioVehiculo")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("domiciliario_vehiculo");
+
+                    b.Property<string>("EntregaBarrio")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("entrega_barrio");
+
+                    b.Property<string>("EntregaContacto")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("entrega_contacto");
+
+                    b.Property<string>("EntregaDireccion")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("entrega_direccion");
+
+                    b.Property<string>("EntregaReferencia")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("entrega_referencia");
+
+                    b.Property<string>("EntregaTelefono")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("entrega_telefono");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("buscando")
+                        .HasColumnName("estado");
+
+                    b.Property<DateTime>("FechaActualizacion")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha_actualizacion");
+
+                    b.Property<DateTime?>("FechaCalificacion")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha_calificacion");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha_creacion");
+
+                    b.Property<int?>("IdCliente")
+                        .HasColumnType("integer")
+                        .HasColumnName("id_cliente");
+
+                    b.Property<long?>("IdClienteCentral")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_cliente_central");
+
+                    b.Property<int?>("IdDomiciliario")
+                        .HasColumnType("integer")
+                        .HasColumnName("id_domiciliario");
+
+                    b.Property<long?>("IdRepartidor")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_repartidor");
+
+                    b.Property<string>("MetodoPago")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("metodo_pago");
+
+                    b.Property<string>("MotivoCancelacion")
+                        .HasMaxLength(240)
+                        .HasColumnType("character varying(240)")
+                        .HasColumnName("motivo_cancelacion");
+
+                    b.Property<string>("NombreCliente")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("nombre_cliente");
+
+                    b.Property<string>("Notas")
+                        .HasMaxLength(240)
+                        .HasColumnType("character varying(240)")
+                        .HasColumnName("notas");
+
+                    b.Property<string>("Origen")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("origen");
+
+                    b.Property<int>("RecargoCompra")
+                        .HasColumnType("integer")
+                        .HasColumnName("recargo_compra");
+
+                    b.Property<string>("RecogidaBarrio")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("recogida_barrio");
+
+                    b.Property<string>("RecogidaContacto")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("recogida_contacto");
+
+                    b.Property<string>("RecogidaDireccion")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("recogida_direccion");
+
+                    b.Property<string>("RecogidaReferencia")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("recogida_referencia");
+
+                    b.Property<string>("RecogidaTelefono")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("recogida_telefono");
+
+                    b.Property<string>("Tamano")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("tamano");
+
+                    b.Property<int>("TarifaEnvio")
+                        .HasColumnType("integer")
+                        .HasColumnName("tarifa_envio");
+
+                    b.Property<int>("TarifaTotal")
+                        .HasColumnType("integer")
+                        .HasColumnName("tarifa_total");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("tipo");
+
+                    b.Property<int?>("ValorCompra")
+                        .HasColumnType("integer")
+                        .HasColumnName("valor_compra");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("IdPedido");
+
+                    b.HasIndex("FechaCreacion");
+
+                    b.HasIndex("IdClienteCentral");
+
+                    b.HasIndex("IdRepartidor");
+
+                    b.HasIndex("Estado", "FechaCreacion");
+
+                    b.HasIndex("IdCliente", "Estado");
+
+                    b.HasIndex("IdDomiciliario", "Estado");
+
+                    b.ToTable("pedido", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_pedido_calificacion", "calificacion IS NULL OR calificacion BETWEEN 1 AND 5");
+
+                            t.HasCheckConstraint("ck_pedido_canal", "canal IN ('app', 'telefono', 'whatsapp', 'web')");
+
+                            t.HasCheckConstraint("ck_pedido_cliente", "id_cliente IS NOT NULL OR origen = 'central'");
+
+                            t.HasCheckConstraint("ck_pedido_distintos", "id_domiciliario IS NULL OR id_cliente IS NULL OR id_domiciliario <> id_cliente");
+
+                            t.HasCheckConstraint("ck_pedido_estado", "estado IN ('buscando', 'asignado', 'en-camino', 'entregado', 'cancelado')");
+
+                            t.HasCheckConstraint("ck_pedido_metodo_pago", "metodo_pago IN ('efectivo', 'transferencia')");
+
+                            t.HasCheckConstraint("ck_pedido_origen", "origen IN ('app', 'central')");
+
+                            t.HasCheckConstraint("ck_pedido_tamano", "tamano IN ('pequeno', 'mediano', 'grande')");
+
+                            t.HasCheckConstraint("ck_pedido_tarifa", "distancia_metros >= 0 AND tarifa_envio > 0 AND recargo_compra >= 0 AND tarifa_total = tarifa_envio + recargo_compra");
+
+                            t.HasCheckConstraint("ck_pedido_telefonos", "recogida_telefono ~ '^3[0-9]{9}$' AND entrega_telefono ~ '^3[0-9]{9}$'");
+
+                            t.HasCheckConstraint("ck_pedido_tipo", "tipo IN ('paquete', 'documentos', 'compra', 'comida', 'llaves', 'otro')");
+
+                            t.HasCheckConstraint("ck_pedido_valor_compra", "valor_compra IS NULL OR valor_compra BETWEEN 1000 AND 300000");
+                        });
+                });
+
+            modelBuilder.Entity("Backend.Models.PedidoHistorial", b =>
+                {
+                    b.Property<long>("IdHistorial")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_historial");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("IdHistorial"));
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("estado");
+
+                    b.Property<DateTime>("Fecha")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha");
+
+                    b.Property<long>("IdPedido")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_pedido");
+
+                    b.Property<bool>("PorCentral")
+                        .HasColumnType("boolean")
+                        .HasColumnName("por_central");
+
+                    b.HasKey("IdHistorial");
+
+                    b.HasIndex("IdPedido");
+
+                    b.ToTable("pedido_historial", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_pedido_historial_estado", "estado IN ('buscando', 'asignado', 'en-camino', 'entregado', 'cancelado')");
+                        });
+                });
+
+            modelBuilder.Entity("Backend.Models.PedidoOperacion", b =>
+                {
+                    b.Property<long>("IdPedido")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_pedido");
+
+                    b.Property<string>("ClienteCorreo")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("cliente_correo");
+
+                    b.Property<string>("ClienteNombre")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("cliente_nombre");
+
+                    b.Property<string>("ClienteTelefono")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("cliente_telefono");
+
+                    b.Property<string>("ComentarioVerificacion")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("comentario_verificacion");
+
+                    b.Property<DateTime?>("ConfirmadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("confirmado_en");
+
+                    b.Property<string>("Cupon")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("cupon");
+
+                    b.Property<int>("Descuento")
+                        .HasColumnType("integer")
+                        .HasColumnName("descuento");
+
+                    b.Property<bool?>("EntregaCompleta")
+                        .HasColumnType("boolean")
+                        .HasColumnName("entrega_completa");
+
+                    b.Property<DateTime?>("EntregaVerificadaEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("entrega_verificada_en");
+
+                    b.Property<string>("EstadoPago")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("pendiente")
+                        .HasColumnName("estado_pago");
+
+                    b.Property<DateTime>("FechaActualizacion")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha_actualizacion");
+
+                    b.Property<long?>("IdComercio")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_comercio");
+
+                    b.Property<bool>("Liquidado")
+                        .HasColumnType("boolean")
+                        .HasColumnName("liquidado");
+
+                    b.Property<DateTime?>("LiquidadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("liquidado_en");
+
+                    b.Property<string>("MetodoPago")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("metodo_pago");
+
+                    b.Property<DateTime?>("PagoActualizadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("pago_actualizado_en");
+
+                    b.Property<string>("Preparacion")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("preparacion");
+
+                    b.Property<string>("Productos")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("productos");
+
+                    b.Property<string>("ReferenciaPago")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("referencia_pago");
+
+                    b.Property<short?>("Satisfaccion")
+                        .HasColumnType("smallint")
+                        .HasColumnName("satisfaccion");
+
+                    b.Property<bool>("VerificadoDireccion")
+                        .HasColumnType("boolean")
+                        .HasColumnName("verificado_direccion");
+
+                    b.Property<bool>("VerificadoPago")
+                        .HasColumnType("boolean")
+                        .HasColumnName("verificado_pago");
+
+                    b.Property<bool>("VerificadoProductos")
+                        .HasColumnType("boolean")
+                        .HasColumnName("verificado_productos");
+
+                    b.HasKey("IdPedido");
+
+                    b.HasIndex("IdComercio");
+
+                    b.ToTable("pedido_operacion", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_pedido_operacion_descuento", "descuento >= 0");
+
+                            t.HasCheckConstraint("ck_pedido_operacion_estado_pago", "estado_pago IN ('pendiente', 'pagado', 'fallido', 'reembolsado')");
+
+                            t.HasCheckConstraint("ck_pedido_operacion_metodo", "metodo_pago IS NULL OR metodo_pago IN ('efectivo', 'transferencia', 'tarjeta', 'digital')");
+
+                            t.HasCheckConstraint("ck_pedido_operacion_preparacion", "preparacion IS NULL OR preparacion IN ('por_confirmar', 'confirmado', 'preparando', 'listo')");
+
+                            t.HasCheckConstraint("ck_pedido_operacion_satisfaccion", "satisfaccion IS NULL OR satisfaccion BETWEEN 1 AND 5");
+                        });
+                });
+
             modelBuilder.Entity("Backend.Models.Preferencia", b =>
                 {
                     b.Property<int>("IdUsuario")
@@ -219,6 +944,343 @@ namespace Backend.Migrations
                     b.HasKey("IdUsuario");
 
                     b.ToTable("preferencia", (string)null);
+                });
+
+            modelBuilder.Entity("Backend.Models.Reclamo", b =>
+                {
+                    b.Property<long>("IdReclamo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_reclamo");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("IdReclamo"));
+
+                    b.Property<string>("ClienteCorreo")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("cliente_correo");
+
+                    b.Property<string>("ClienteNombre")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("cliente_nombre");
+
+                    b.Property<string>("ClienteTelefono")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("cliente_telefono");
+
+                    b.Property<string>("CodigoPedido")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("codigo_pedido");
+
+                    b.Property<string>("Compensacion")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("compensacion");
+
+                    b.Property<string>("Descripcion")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("descripcion");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("abierto")
+                        .HasColumnName("estado");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha_creacion");
+
+                    b.Property<DateTime?>("FechaResolucion")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha_resolucion");
+
+                    b.Property<long?>("IdPedido")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_pedido");
+
+                    b.Property<string>("Prioridad")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("prioridad");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("tipo");
+
+                    b.HasKey("IdReclamo");
+
+                    b.HasIndex("Estado");
+
+                    b.HasIndex("IdPedido");
+
+                    b.ToTable("reclamo", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_reclamo_estado", "estado IN ('abierto', 'en_proceso', 'resuelto')");
+
+                            t.HasCheckConstraint("ck_reclamo_prioridad", "prioridad IN ('alta', 'media', 'baja')");
+
+                            t.HasCheckConstraint("ck_reclamo_tipo", "tipo IN ('retraso', 'error_pedido', 'producto_danado', 'cobro', 'conducta', 'otro')");
+                        });
+                });
+
+            modelBuilder.Entity("Backend.Models.ReclamoNota", b =>
+                {
+                    b.Property<long>("IdNota")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_nota");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("IdNota"));
+
+                    b.Property<DateTime>("Fecha")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha");
+
+                    b.Property<int?>("IdAutor")
+                        .HasColumnType("integer")
+                        .HasColumnName("id_autor");
+
+                    b.Property<long>("IdReclamo")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_reclamo");
+
+                    b.Property<string>("Texto")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("texto");
+
+                    b.HasKey("IdNota");
+
+                    b.HasIndex("IdAutor");
+
+                    b.HasIndex("IdReclamo");
+
+                    b.ToTable("reclamo_nota", (string)null);
+                });
+
+            modelBuilder.Entity("Backend.Models.Repartidor", b =>
+                {
+                    b.Property<long>("IdRepartidor")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_repartidor");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("IdRepartidor"));
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("boolean")
+                        .HasColumnName("activo");
+
+                    b.Property<short>("Capacidad")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint")
+                        .HasDefaultValue((short)1)
+                        .HasColumnName("capacidad");
+
+                    b.Property<string>("Cedula")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("cedula");
+
+                    b.Property<string>("Correo")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("correo");
+
+                    b.Property<string>("Disponibilidad")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("desconectado")
+                        .HasColumnName("disponibilidad");
+
+                    b.Property<short?>("Edad")
+                        .HasColumnType("smallint")
+                        .HasColumnName("edad");
+
+                    b.Property<DateTime>("FechaActualizacion")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha_actualizacion");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha_creacion");
+
+                    b.Property<int?>("IdUsuario")
+                        .HasColumnType("integer")
+                        .HasColumnName("id_usuario");
+
+                    b.Property<string>("Modalidad")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("modalidad");
+
+                    b.Property<string>("Notas")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("notas");
+
+                    b.Property<string>("NumeroPuertas")
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)")
+                        .HasColumnName("numero_puertas");
+
+                    b.Property<string>("NumeroSerie")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("numero_serie");
+
+                    b.Property<string>("Ocupacion")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("ocupacion");
+
+                    b.Property<string>("Origen")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("origen");
+
+                    b.Property<string>("PrimerApellido")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("primer_apellido");
+
+                    b.Property<string>("PrimerNombre")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("primer_nombre");
+
+                    b.Property<string>("SegundoApellido")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("segundo_apellido");
+
+                    b.Property<string>("SegundoNombre")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("segundo_nombre");
+
+                    b.Property<string>("Telefono")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("telefono");
+
+                    b.Property<string>("VehiculoMarca")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("vehiculo_marca");
+
+                    b.Property<string>("VehiculoModelo")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("vehiculo_modelo");
+
+                    b.Property<string>("VehiculoPlaca")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("vehiculo_placa");
+
+                    b.Property<string>("VehiculoTipo")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("vehiculo_tipo");
+
+                    b.Property<bool>("Verificado")
+                        .HasColumnType("boolean")
+                        .HasColumnName("verificado");
+
+                    b.Property<string>("Zona")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("zona");
+
+                    b.HasKey("IdRepartidor");
+
+                    b.HasIndex("IdUsuario")
+                        .IsUnique()
+                        .HasFilter("id_usuario IS NOT NULL");
+
+                    b.ToTable("repartidor", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_repartidor_capacidad", "capacidad BETWEEN 1 AND 5");
+
+                            t.HasCheckConstraint("ck_repartidor_cedula", "cedula IS NULL OR cedula ~ '^[0-9]{1,10}$'");
+
+                            t.HasCheckConstraint("ck_repartidor_disponibilidad", "disponibilidad IN ('disponible', 'ocupado', 'descanso', 'desconectado')");
+
+                            t.HasCheckConstraint("ck_repartidor_edad", "edad IS NULL OR edad BETWEEN 16 AND 99");
+
+                            t.HasCheckConstraint("ck_repartidor_origen", "origen IN ('central', 'app')");
+
+                            t.HasCheckConstraint("ck_repartidor_telefono", "telefono IS NULL OR telefono ~ '^3[0-9]{9}$'");
+
+                            t.HasCheckConstraint("ck_repartidor_vehiculo", "vehiculo_tipo IS NULL OR vehiculo_tipo IN ('Automovil', 'Moto', 'Bicicleta electrica')");
+                        });
+                });
+
+            modelBuilder.Entity("Backend.Models.RepartidorDocumento", b =>
+                {
+                    b.Property<long>("IdDocumento")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_documento");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("IdDocumento"));
+
+                    b.Property<string>("Campo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("campo");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("content_type");
+
+                    b.Property<DateTime>("FechaCarga")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha_carga");
+
+                    b.Property<long>("IdRepartidor")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_repartidor");
+
+                    b.Property<string>("NombreArchivo")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("nombre_archivo");
+
+                    b.Property<string>("Ruta")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("ruta");
+
+                    b.HasKey("IdDocumento");
+
+                    b.HasIndex("IdRepartidor", "Campo")
+                        .IsUnique();
+
+                    b.ToTable("repartidor_documento", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_repartidor_documento_campo", "campo IN ('foto_perfil', 'foto_frontal', 'foto_lateral', 'foto_placa', 'foto_licencia', 'doc_soat', 'doc_tecnomecanica')");
+                        });
                 });
 
             modelBuilder.Entity("Backend.Models.Reporte", b =>
@@ -886,6 +1948,16 @@ namespace Backend.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Backend.Models.BitacoraCentral", b =>
+                {
+                    b.HasOne("Backend.Models.Usuarios", "Autor")
+                        .WithMany()
+                        .HasForeignKey("IdAutor")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Autor");
+                });
+
             modelBuilder.Entity("Backend.Models.Calificacion", b =>
                 {
                     b.HasOne("Backend.Models.Usuarios", "Evaluado")
@@ -911,6 +1983,17 @@ namespace Backend.Migrations
                     b.Navigation("Evaluador");
 
                     b.Navigation("Reserva");
+                });
+
+            modelBuilder.Entity("Backend.Models.DisponibilidadDomiciliario", b =>
+                {
+                    b.HasOne("Backend.Models.Usuarios", "Usuario")
+                        .WithOne()
+                        .HasForeignKey("Backend.Models.DisponibilidadDomiciliario", "IdUsuario")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Usuario");
                 });
 
             modelBuilder.Entity("Backend.Models.IdentidadExterna", b =>
@@ -954,6 +2037,83 @@ namespace Backend.Migrations
                     b.Navigation("Usuario");
                 });
 
+            modelBuilder.Entity("Backend.Models.NotificacionCentral", b =>
+                {
+                    b.HasOne("Backend.Models.Usuarios", "Autor")
+                        .WithMany()
+                        .HasForeignKey("IdAutor")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Backend.Models.Pedido", "Pedido")
+                        .WithMany()
+                        .HasForeignKey("IdPedido")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Autor");
+
+                    b.Navigation("Pedido");
+                });
+
+            modelBuilder.Entity("Backend.Models.Pedido", b =>
+                {
+                    b.HasOne("Backend.Models.Usuarios", "Cliente")
+                        .WithMany()
+                        .HasForeignKey("IdCliente")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Backend.Models.ClienteCentral", "ClienteCentral")
+                        .WithMany()
+                        .HasForeignKey("IdClienteCentral")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Backend.Models.Usuarios", "Domiciliario")
+                        .WithMany()
+                        .HasForeignKey("IdDomiciliario")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Backend.Models.Repartidor", "Repartidor")
+                        .WithMany()
+                        .HasForeignKey("IdRepartidor")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Cliente");
+
+                    b.Navigation("ClienteCentral");
+
+                    b.Navigation("Domiciliario");
+
+                    b.Navigation("Repartidor");
+                });
+
+            modelBuilder.Entity("Backend.Models.PedidoHistorial", b =>
+                {
+                    b.HasOne("Backend.Models.Pedido", "Pedido")
+                        .WithMany("Historial")
+                        .HasForeignKey("IdPedido")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Pedido");
+                });
+
+            modelBuilder.Entity("Backend.Models.PedidoOperacion", b =>
+                {
+                    b.HasOne("Backend.Models.Comercio", "Comercio")
+                        .WithMany()
+                        .HasForeignKey("IdComercio")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Backend.Models.Pedido", "Pedido")
+                        .WithOne("Operacion")
+                        .HasForeignKey("Backend.Models.PedidoOperacion", "IdPedido")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Comercio");
+
+                    b.Navigation("Pedido");
+                });
+
             modelBuilder.Entity("Backend.Models.Preferencia", b =>
                 {
                     b.HasOne("Backend.Models.Usuarios", "Usuario")
@@ -963,6 +2123,55 @@ namespace Backend.Migrations
                         .IsRequired();
 
                     b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("Backend.Models.Reclamo", b =>
+                {
+                    b.HasOne("Backend.Models.Pedido", "Pedido")
+                        .WithMany()
+                        .HasForeignKey("IdPedido")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Pedido");
+                });
+
+            modelBuilder.Entity("Backend.Models.ReclamoNota", b =>
+                {
+                    b.HasOne("Backend.Models.Usuarios", "Autor")
+                        .WithMany()
+                        .HasForeignKey("IdAutor")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Backend.Models.Reclamo", "Reclamo")
+                        .WithMany("Notas")
+                        .HasForeignKey("IdReclamo")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Autor");
+
+                    b.Navigation("Reclamo");
+                });
+
+            modelBuilder.Entity("Backend.Models.Repartidor", b =>
+                {
+                    b.HasOne("Backend.Models.Usuarios", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("IdUsuario")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("Backend.Models.RepartidorDocumento", b =>
+                {
+                    b.HasOne("Backend.Models.Repartidor", "Repartidor")
+                        .WithMany("Documentos")
+                        .HasForeignKey("IdRepartidor")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Repartidor");
                 });
 
             modelBuilder.Entity("Backend.Models.Reporte", b =>
@@ -1119,6 +2328,23 @@ namespace Backend.Migrations
                         .HasForeignKey("Backend.Models.Moto", "IdVehiculo")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Backend.Models.Pedido", b =>
+                {
+                    b.Navigation("Historial");
+
+                    b.Navigation("Operacion");
+                });
+
+            modelBuilder.Entity("Backend.Models.Reclamo", b =>
+                {
+                    b.Navigation("Notas");
+                });
+
+            modelBuilder.Entity("Backend.Models.Repartidor", b =>
+                {
+                    b.Navigation("Documentos");
                 });
 
             modelBuilder.Entity("Backend.Models.Reporte", b =>
