@@ -69,7 +69,7 @@ public class VerificacionConductoresController(
 
         // TPT: se cargan las entidades (con su subtipo) para leer la placa.
         var vehiculos = await consulta
-            .Include(v => v.Usuario)
+            .Include(v => v.Usuario).ThenInclude(u => u.Telefonos)
             .Skip((pagina - 1) * TamanoPagina).Take(TamanoPagina)
             .ToListAsync(ct);
 
@@ -94,6 +94,7 @@ public class VerificacionConductoresController(
                     IdUsuario = v.IdUsuario,
                     Nombre = NombreCorto(v.Usuario),
                     Correo = v.Usuario.Correo,
+                    Telefono = PrimerTelefono(v.Usuario),
                 },
             }).ToList(),
         };
@@ -107,7 +108,7 @@ public class VerificacionConductoresController(
         if (await DenegarSiNoEsAdmin(idAdmin, ct) is { } denegado) return denegado;
 
         var vehiculo = await context.Vehiculos.AsNoTracking()
-            .Include(v => v.Usuario)
+            .Include(v => v.Usuario).ThenInclude(u => u.Telefonos)
             .Include(v => v.Verificador)
             .FirstOrDefaultAsync(v => v.IdVehiculo == idVehiculo, ct);
         if (vehiculo is null) return Error(404, "El vehículo no existe.");
@@ -136,6 +137,7 @@ public class VerificacionConductoresController(
                     new[] { u.PrimerNombre, u.SegundoNombre, u.PrimerApellido, u.SegundoApellido }
                         .Where(n => !string.IsNullOrWhiteSpace(n))),
                 Correo = u.Correo,
+                Telefono = PrimerTelefono(u),
                 Cedula = u.Cedula,
                 Edad = u.Edad > 0 ? u.Edad : null,
                 Ocupacion = u.ocupacion,
@@ -207,6 +209,10 @@ public class VerificacionConductoresController(
 
     private static string NombreCorto(Usuarios u) =>
         string.Join(" ", new[] { u.PrimerNombre, u.PrimerApellido }.Where(n => !string.IsNullOrWhiteSpace(n)));
+
+    /// <summary>Primer celular registrado (el más antiguo), o null si no tiene.</summary>
+    private static string? PrimerTelefono(Usuarios u) =>
+        u.Telefonos.OrderBy(t => t.IdTelefono).Select(t => t.Telefono).FirstOrDefault();
 
     private static string? Placa(Vehiculo v) => v switch
     {

@@ -64,6 +64,24 @@ const nextConfig: NextConfig = {
     return [
       { source: "/:path*", headers: cabecerasSeguridad },
       {
+        // Central de domicilios: nunca en caché, ni indexada, ni con referer hacia los enlaces que abre
+        // (WhatsApp, mapas). El resto de cabeceras de seguridad ya aplica por la regla general.
+        source: "/central/:path*",
+        headers: [
+          { key: "Cache-Control", value: "no-store, max-age=0" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+        ],
+      },
+      {
+        source: "/central",
+        headers: [
+          { key: "Cache-Control", value: "no-store, max-age=0" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+        ],
+      },
+      {
         // Las respuestas de la API llevan datos personales: no deben guardarse.
         source: "/api/:path*",
         headers: [{ key: "Cache-Control", value: "no-store" }],

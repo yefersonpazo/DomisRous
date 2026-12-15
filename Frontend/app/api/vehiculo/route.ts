@@ -191,6 +191,26 @@ export async function POST(request: Request) {
 		);
 	}
 
+	// El celular es obligatorio para repartir: la central contacta al domiciliario por WhatsApp,
+	// llamada o SMS. El formulario lo pide si falta; aquí se vuelve a comprobar.
+	try {
+		const telefonos = await fetch(
+			`${config.baseUrl}/api/telefonos?idUsuario=${encodeURIComponent(sesion.id)}`,
+			{ headers: { ...config.headers }, cache: "no-store" },
+		);
+		if (telefonos.ok) {
+			const lista: unknown = await telefonos.json().catch(() => null);
+			if (Array.isArray(lista) && lista.length === 0) {
+				return NextResponse.json(
+					{ error: "Registra tu celular antes de enviar el registro: la central lo usa para contactarte por WhatsApp o llamada." },
+					{ status: 400 },
+				);
+			}
+		}
+	} catch {
+		// Si no se puede consultar, decide el registro del backend (que fallará igual si está caído).
+	}
+
 	const rutaCotidiana = entrada.get("ruta_cotidiana");
 	try {
 		// Sin Content-Type: fetch lo fija con el boundary del multipart.

@@ -9,6 +9,11 @@ public class ConductorAdminDto
     public int IdUsuario { get; set; }
     public string Nombre { get; set; } = string.Empty;
     public string? Correo { get; set; }
+    /// <summary>
+    /// Celular registrado (el primero, como +57…), para que la central lo contacte por WhatsApp,
+    /// llamada o SMS. null si la cuenta no tiene ninguno.
+    /// </summary>
+    public string? Telefono { get; set; }
 }
 
 /// <summary>Fila de la cola de verificación de conductores.</summary>

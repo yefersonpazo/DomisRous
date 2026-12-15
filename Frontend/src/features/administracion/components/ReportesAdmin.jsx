@@ -16,8 +16,11 @@ function InsigniaEstado({ estado }) {
   return <span className={`badge ${e.clase}`}>{e.singular}</span>;
 }
 
-/** Cola de reportes: filtro por estado, lista paginada y detalle con acciones. */
-export default function ReportesAdmin() {
+/**
+ * Cola de reportes: filtro por estado, lista paginada y detalle con acciones.
+ * @param {{base?: string}} props Rutas a usar: /api/admin o /api/central.
+ */
+export default function ReportesAdmin({ base = "/api/admin" }) {
   const [estado, setEstado] = useState("pendiente");
   const [pagina, setPagina] = useState(1);
   const [lista, setLista] = useState(null);
@@ -29,7 +32,7 @@ export default function ReportesAdmin() {
     const controlador = new AbortController();
     const consulta = new URLSearchParams({ pagina: String(pagina) });
     if (estado) consulta.set("estado", estado);
-    fetch(`/api/admin/reportes?${consulta}`, { cache: "no-store", signal: controlador.signal })
+    fetch(`${base}/reportes?${consulta}`, { cache: "no-store", signal: controlador.signal })
       .then((r) => leer(r, "No se pudieron cargar los reportes."))
       .then((datos) => {
         setLista(datos);
@@ -39,7 +42,7 @@ export default function ReportesAdmin() {
         if (e.name !== "AbortError") setError(e.message || "No se pudieron cargar los reportes.");
       });
     return () => controlador.abort();
-  }, [estado, pagina, intento]);
+  }, [estado, pagina, intento, base]);
 
   const recargar = useCallback(() => setIntento((n) => n + 1), []);
   const cerrarDetalle = useCallback(() => setAbierto(null), []);
@@ -136,6 +139,7 @@ export default function ReportesAdmin() {
       {abierto !== null && (
         <DetalleReporte
           key={abierto}
+          base={base}
           idReporte={abierto}
           onCerrar={cerrarDetalle}
           onCambio={recargar}
@@ -145,7 +149,7 @@ export default function ReportesAdmin() {
   );
 }
 
-function DetalleReporte({ idReporte, onCerrar, onCambio }) {
+function DetalleReporte({ base, idReporte, onCerrar, onCambio }) {
   const uid = useId();
   const [detalle, setDetalle] = useState(null);
   const [error, setError] = useState("");
@@ -157,7 +161,7 @@ function DetalleReporte({ idReporte, onCerrar, onCambio }) {
 
   useEffect(() => {
     const controlador = new AbortController();
-    fetch(`/api/admin/reportes?id=${encodeURIComponent(idReporte)}`, { cache: "no-store", signal: controlador.signal })
+    fetch(`${base}/reportes?id=${encodeURIComponent(idReporte)}`, { cache: "no-store", signal: controlador.signal })
       .then((r) => leer(r, "No se pudo cargar el reporte."))
       .then((d) => {
         setDetalle(d);
@@ -168,7 +172,7 @@ function DetalleReporte({ idReporte, onCerrar, onCambio }) {
         if (e.name !== "AbortError") setError(e.message || "No se pudo cargar el reporte.");
       });
     return () => controlador.abort();
-  }, [idReporte]);
+  }, [base, idReporte]);
 
   useEffect(() => {
     const anterior = document.activeElement;
@@ -189,7 +193,7 @@ function DetalleReporte({ idReporte, onCerrar, onCambio }) {
     setError("");
     setAviso("");
     try {
-      const respuesta = await fetch(`/api/admin/reportes?id=${encodeURIComponent(idReporte)}`, {
+      const respuesta = await fetch(`${base}/reportes?id=${encodeURIComponent(idReporte)}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ estado: nuevoEstado, nota }),

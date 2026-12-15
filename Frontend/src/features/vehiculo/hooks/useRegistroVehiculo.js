@@ -7,6 +7,7 @@ import { comprimirImagen, MAX_BYTES_SOLICITUD, tamanoArchivos } from "../utils/c
 import { usePerfil } from "../../configuracion/context/PerfilContext";
 import { necesitaFotoPerfil, subirFotoPerfil } from "../utils/fotoPerfilDomiciliario";
 import { useSessionUserId } from "../../../hooks/useSessionUserId";
+import { normalizarCelular } from "../../register/validations/usuarios";
 
 /**
  * @param {{alGuardar?: (vehiculo: object) => void}} [opciones] Se llama con el vehículo que confirmó el servidor.
@@ -27,7 +28,21 @@ export function useRegistroVehiculo({ alGuardar } = {}) {
     fotoFrontal: null,
     fotoLateral: null,
     fotoPerfilUsuario: null,
+    telefono: "",
   });
+  // Celulares de la cuenta (null mientras cargan o si no se pudieron leer). Sin ninguno, el
+  // registro lo pide: la central contacta a los domiciliarios por WhatsApp, llamada o SMS.
+  const [telefonos, setTelefonos] = useState(null);
+  const pedirTelefono = Array.isArray(telefonos) && telefonos.length === 0;
+
+  useEffect(() => {
+    const controlador = new AbortController();
+    fetch("/api/telefonos", { cache: "no-store", signal: controlador.signal })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((lista) => setTelefonos(Array.isArray(lista) ? lista : null))
+      .catch(() => {});
+    return () => controlador.abort();
+  }, []);
   const [errorVehiculo, setErrorVehiculo] = useState("");
   const [guardandoVehiculo, setGuardandoVehiculo] = useState(false);
 
@@ -111,6 +126,19 @@ export function useRegistroVehiculo({ alGuardar } = {}) {
     setErrorVehiculo("");
 
     try {
+      if (pedirTelefono) {
+        const celular = normalizarCelular(vehiculo.telefono ?? "");
+        if (!celular) throw new Error("Escribe tu celular: 10 dígitos que empiecen por 3.");
+        const respuestaTelefono = await fetch("/api/telefonos", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ telefono: celular }),
+        });
+        const guardado = await respuestaTelefono.json().catch(() => null);
+        if (!respuestaTelefono.ok) throw new Error(guardado?.error || "No se pudo guardar tu celular.");
+        setTelefonos([guardado]);
+      }
+
       // Primero la foto de perfil (obligatoria para domiciliarios): el backend rechaza
       // el vehículo de un usuario que no la tiene.
       if (pedirFotoPerfil) {
@@ -218,6 +246,7 @@ export function useRegistroVehiculo({ alGuardar } = {}) {
     vehiculo,
     fotoPerfilUsuario: perfil.fotoUrl,
     pedirFotoPerfil,
+    pedirTelefono,
     errorVehiculo,
     guardandoVehiculo,
     cambiarCampoVehiculo,

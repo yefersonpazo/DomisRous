@@ -40,6 +40,7 @@ function Registro({ verificacion, rechazado }) {
         vehiculo={registro.vehiculo}
         fotoPerfilUsuario={registro.fotoPerfilUsuario}
         pedirFotoPerfil={registro.pedirFotoPerfil}
+        pedirTelefono={registro.pedirTelefono}
         error={registro.errorVehiculo}
         guardando={registro.guardandoVehiculo}
         onFieldChange={registro.cambiarCampoVehiculo}

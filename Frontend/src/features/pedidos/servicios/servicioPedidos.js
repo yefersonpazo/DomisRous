@@ -231,6 +231,81 @@ export function crearServicioPedidos({
       return Boolean(valor);
     },
 
+    // ───────── Central de domicilios ─────────
+    // Solo las usa la consola /central, que el servidor protege (ver src/lib/central). Con la API
+    // real (fase 2) serán rutas que vuelven a comprobar que quien llama es super administrador.
+
+    /** Todos los pedidos, del más reciente al más antiguo. */
+    async todos() {
+      return [...leer().pedidos].sort(masReciente);
+    },
+
+    /**
+     * Pedido registrado por la central (llamada, WhatsApp…). No tiene el límite de 3 en curso del
+     * cliente y no lo asigna la simulación: lo asigna la central.
+     * @param {object} borrador Ver borradorVacio.
+     * @param {{id: string, nombre: string}} cliente
+     * @param {{canal?: string}} [extras]
+     */
+    async crearComoCentral(borrador, cliente, { canal = "telefono" } = {}) {
+      const barrios = await catalogo();
+      const validos = Object.keys(barrios).length > 0 ? new Set(Object.keys(barrios)) : undefined;
+      const errores = validarBorrador(borrador, { barriosValidos: validos });
+      if (Object.keys(errores).length > 0) throw new Error(Object.values(errores)[0]);
+      const distanciaMetros = await estimarDistancia(borrador.recogida.barrio, borrador.entrega.barrio);
+      const estado = leer();
+      estado.numero += 1;
+      const pedido = {
+        ...crearPedido(borrador, {
+          id: `c-${reloj().toString(36)}-${Math.floor(aleatorio() * 1e6).toString(36)}`,
+          numero: estado.numero,
+          cliente,
+          distanciaMetros,
+          ahora: reloj(),
+        }),
+        origen: "central",
+        canal,
+      };
+      estado.pedidos.push(pedido);
+      guardar(estado);
+      return pedido;
+    },
+
+    /**
+     * Asigna (o reasigna) un repartidor. Si el pedido ya tenía otro, primero se libera.
+     * @param {string} idPedido
+     * @param {{id: string, nombre: string, vehiculo?: string, telefono?: string, calificacion?: number, simulado?: boolean}} repartidor
+     */
+    async asignarComoCentral(idPedido, repartidor) {
+      const id = String(repartidor.id);
+      return modificar(idPedido, (p) => {
+        const ahora = reloj();
+        let actual = { ...p };
+        delete actual.expiraEn;
+        if (actual.estado === ESTADOS.ASIGNADO) {
+          if (actual.domiciliario?.id === id) throw new Error("Ese repartidor ya tiene este pedido.");
+          actual = aplicarAccion(actual, ACCIONES.LIBERAR, { actor: actual.domiciliario, ahora, porCentral: true });
+        }
+        return aplicarAccion(actual, ACCIONES.ACEPTAR, { actor: { ...repartidor, id }, ahora, porCentral: true });
+      });
+    },
+
+    /**
+     * Recogida, entrega, liberación o cancelación en nombre de las partes (lo que el repartidor
+     * o el cliente le reportan a la central).
+     * @param {string} idPedido
+     * @param {"recoger"|"entregar"|"liberar"|"cancelar"} accion
+     * @param {string} [motivo] Para cancelar.
+     */
+    async accionComoCentral(idPedido, accion, motivo = "") {
+      if (![ACCIONES.RECOGER, ACCIONES.ENTREGAR, ACCIONES.LIBERAR, ACCIONES.CANCELAR].includes(accion)) {
+        throw new Error("Acción no permitida.");
+      }
+      return modificar(idPedido, (p) =>
+        aplicarAccion(p, accion, { actor: p.domiciliario ?? { id: "central" }, ahora: reloj(), motivo, porCentral: true }),
+      );
+    },
+
     // ───────── Simulación ─────────
 
     /**

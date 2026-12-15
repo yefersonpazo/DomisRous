@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { fechaConHoraDoce } from "../../../lib/formatoHora";
 import { urlImagenSegura } from "../../perfil-publico/utils/perfil";
+import { BotonesContacto } from "../../central/components/Comunes";
+import { formatearCelular } from "../../central/dominio/contacto";
 import {
   ESTADOS_VERIFICACION,
   errorDecisionVerificacion,
@@ -28,8 +30,9 @@ const fecha = (valor) => (valor ? fechaConHoraDoce(valor) : "—");
 /**
  * Verificación de domiciliarios: cola de vehículos registrados por estado y, en el detalle,
  * todos sus datos y documentos para aprobarlos o rechazarlos.
+ * @param {{base?: string}} props Rutas a usar: /api/admin (administración) o /api/central (central de domicilios).
  */
-export default function ConductoresAdmin() {
+export default function ConductoresAdmin({ base = "/api/admin" }) {
   const [estado, setEstado] = useState("pendiente");
   const [pagina, setPagina] = useState(1);
   const [lista, setLista] = useState(null);
@@ -41,7 +44,7 @@ export default function ConductoresAdmin() {
     const controlador = new AbortController();
     const consulta = new URLSearchParams({ pagina: String(pagina) });
     if (estado) consulta.set("estado", estado);
-    fetch(`/api/admin/vehiculos?${consulta}`, { cache: "no-store", signal: controlador.signal })
+    fetch(`${base}/vehiculos?${consulta}`, { cache: "no-store", signal: controlador.signal })
       .then((r) => leer(r, "No se pudieron cargar los domiciliarios."))
       .then((datos) => {
         setLista(datos);
@@ -51,7 +54,7 @@ export default function ConductoresAdmin() {
         if (e.name !== "AbortError") setError(e.message || "No se pudieron cargar los domiciliarios.");
       });
     return () => controlador.abort();
-  }, [estado, pagina, intento]);
+  }, [estado, pagina, intento, base]);
 
   const recargar = useCallback(() => setIntento((n) => n + 1), []);
   const cerrarDetalle = useCallback(() => setAbierto(null), []);
@@ -125,7 +128,8 @@ export default function ConductoresAdmin() {
                     {v.placa && ` · Placa ${v.placa}`}
                   </small>
                   <small className="d-block texto-secundario">
-                    {v.conductor.correo} · Enviado {fecha(v.fechaRegistro)}
+                    {v.conductor.correo}
+                    {v.conductor.telefono ? ` · ${formatearCelular(v.conductor.telefono)}` : " · sin celular"} · Enviado {fecha(v.fechaRegistro)}
                     {v.fechaVerificacion && ` · Revisado ${fecha(v.fechaVerificacion)}`}
                   </small>
                 </div>
@@ -151,7 +155,7 @@ export default function ConductoresAdmin() {
       )}
 
       {abierto !== null && (
-        <DetalleConductor key={abierto} idVehiculo={abierto} onCerrar={cerrarDetalle} onCambio={recargar} />
+        <DetalleConductor key={abierto} base={base} idVehiculo={abierto} onCerrar={cerrarDetalle} onCambio={recargar} />
       )}
     </>
   );
@@ -163,7 +167,7 @@ const DECISIONES = [
   { codigo: "pendiente", etiqueta: "Dejar en revisión", boton: "Dejar en revisión", clase: "btn-secondary" },
 ];
 
-function DetalleConductor({ idVehiculo, onCerrar, onCambio }) {
+function DetalleConductor({ base, idVehiculo, onCerrar, onCambio }) {
   const uid = useId();
   const [detalle, setDetalle] = useState(null);
   const [error, setError] = useState("");
@@ -176,7 +180,7 @@ function DetalleConductor({ idVehiculo, onCerrar, onCambio }) {
 
   useEffect(() => {
     const controlador = new AbortController();
-    fetch(`/api/admin/vehiculos?id=${encodeURIComponent(idVehiculo)}`, { cache: "no-store", signal: controlador.signal })
+    fetch(`${base}/vehiculos?id=${encodeURIComponent(idVehiculo)}`, { cache: "no-store", signal: controlador.signal })
       .then((r) => leer(r, "No se pudo cargar el registro."))
       .then((d) => {
         setDetalle(d);
@@ -187,7 +191,7 @@ function DetalleConductor({ idVehiculo, onCerrar, onCambio }) {
         if (e.name !== "AbortError") setError(e.message || "No se pudo cargar el registro.");
       });
     return () => controlador.abort();
-  }, [idVehiculo, intento]);
+  }, [base, idVehiculo, intento]);
 
   useEffect(() => {
     const anterior = document.activeElement;
@@ -213,7 +217,7 @@ function DetalleConductor({ idVehiculo, onCerrar, onCambio }) {
     setError("");
     setAviso("");
     try {
-      const respuesta = await fetch(`/api/admin/vehiculos?id=${encodeURIComponent(idVehiculo)}`, {
+      const respuesta = await fetch(`${base}/vehiculos?id=${encodeURIComponent(idVehiculo)}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ estado: decision, nota }),
@@ -266,6 +270,13 @@ function DetalleConductor({ idVehiculo, onCerrar, onCambio }) {
               {!detalle && !error && <p role="status">Cargando registro...</p>}
               {detalle && (
                 <>
+                  <div className="mb-3">
+                    <BotonesContacto
+                      contacto={{ nombre: conductor.nombre, telefono: conductor.telefono, correo: conductor.correo }}
+                      mensaje={`Hola, ${conductor.nombre.split(" ")[0]}. Te escribimos de DomisRous sobre tu registro de domiciliario.`}
+                      asunto="Tu registro de domiciliario en DomisRous"
+                    />
+                  </div>
                   <div className="row g-4 mb-3">
                     <section className="col-md-6" aria-labelledby={`${uid}-conductor`}>
                       <h3 className="h6" id={`${uid}-conductor`}>Domiciliario</h3>
@@ -295,6 +306,8 @@ function DetalleConductor({ idVehiculo, onCerrar, onCambio }) {
                           <dd className="col-7">{conductor.ocupacion || "—"}</dd>
                           <dt className="col-5">Correo</dt>
                           <dd className="col-7 text-break">{conductor.correo || "—"}</dd>
+                          <dt className="col-5">Celular</dt>
+                          <dd className="col-7">{conductor.telefono ? formatearCelular(conductor.telefono) : <span className="text-danger">Sin celular registrado</span>}</dd>
                           <dt className="col-5">Miembro desde</dt>
                           <dd className="col-7">{fecha(conductor.miembroDesde)}</dd>
                         </dl>

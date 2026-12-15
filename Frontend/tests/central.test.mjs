@@ -1,0 +1,468 @@
+// Central de domicilios: seguridad de acceso (TOTP, super administradores, cookie corta),
+// rutas protegidas y lógica de operación (contacto, asignación, cupones, rutas, estadísticas).
+import assert from "node:assert/strict";
+import { afterEach, before, beforeEach, mock, test } from "node:test";
+import { registerHooks } from "node:module";
+
+registerHooks({
+  resolve(especificador, contexto, siguiente) {
+    try {
+      return siguiente(especificador, contexto);
+    } catch (error) {
+      if (error?.code !== "ERR_MODULE_NOT_FOUND" || !/^(\.|next\/)/.test(especificador)) throw error;
+      for (const ext of [".ts", ".js", "/index.ts"]) {
+        try {
+          return siguiente(especificador + ext, contexto);
+        } catch {
+          // probar la siguiente extensión
+        }
+      }
+      throw error;
+    }
+  },
+});
+
+const SECRETO_SESION = "secreto-de-prueba-no-real-con-longitud-suficiente";
+process.env.SESSION_SECRET = SECRETO_SESION;
+// RFC 6238, apéndice B: el secreto ASCII "12345678901234567890" en Base32.
+const SECRETO_RFC = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
+
+const galletas = new Map();
+mock.module("next/headers.js", {
+  namedExports: {
+    cookies: async () => ({
+      get: (nombre) => (galletas.has(nombre) ? { value: galletas.get(nombre) } : undefined),
+      set: (nombre, valor) => galletas.set(nombre, valor),
+      delete: (nombre) => galletas.delete(nombre),
+    }),
+  },
+});
+
+let totp;
+let seguridad;
+let auth;
+let accesoRoute;
+let vehiculosCentral;
+let contacto;
+let operacion;
+let rutas;
+let pedidoDominio;
+let simulacion;
+let servicioPedidos;
+let servicioCentral;
+
+before(async () => {
+  totp = await import("../src/lib/central/totp.ts");
+  seguridad = await import("../src/lib/central/seguridadCentral.ts");
+  auth = await import("../src/lib/auth.ts");
+  accesoRoute = await import("../app/api/central/acceso/route.ts");
+  vehiculosCentral = await import("../app/api/central/vehiculos/route.ts");
+  contacto = await import("../src/features/central/dominio/contacto.js");
+  operacion = await import("../src/features/central/dominio/operacion.js");
+  rutas = await import("../src/features/central/dominio/rutas.js");
+  pedidoDominio = await import("../src/features/pedidos/dominio/pedido.js");
+  simulacion = await import("../src/features/pedidos/dominio/simulacion.js");
+  servicioPedidos = await import("../src/features/pedidos/servicios/servicioPedidos.js");
+  servicioCentral = await import("../src/features/central/servicios/servicioCentral.js");
+});
+
+const fetchOriginal = globalThis.fetch;
+const infoOriginal = console.info;
+const errorOriginal = console.error;
+let llamadas;
+let auditoria;
+
+beforeEach(() => {
+  process.env.VITE_API_URL = "https://backend.example";
+  process.env.INTERNAL_API_KEY = "api-interna-prueba";
+  process.env.SESSION_SECRET = SECRETO_SESION;
+  process.env.CENTRAL_SUPERADMINS = `jefa@domis.co:${SECRETO_RFC}`;
+  galletas.clear();
+  llamadas = [];
+  auditoria = [];
+  console.info = (linea) => auditoria.push(String(linea));
+  console.error = () => {};
+  seguridad.reiniciarLimites();
+});
+
+afterEach(() => {
+  globalThis.fetch = fetchOriginal;
+  console.info = infoOriginal;
+  console.error = errorOriginal;
+  delete process.env.CENTRAL_SUPERADMINS;
+});
+
+/** Backend simulado: /admin/yo dice si es administrador; /Usuarios/Login acepta «clave-buena». */
+function simularBackend({ administrador = true, idLogin = 7 } = {}) {
+  globalThis.fetch = async (url, opciones = {}) => {
+    const ruta = String(url);
+    llamadas.push({ url: ruta, opciones });
+    if (ruta.includes("/api/admin/yo/")) return Response.json({ esAdministrador: administrador });
+    if (ruta.endsWith("/api/Usuarios/Login")) {
+      const cuerpo = JSON.parse(opciones.body);
+      return cuerpo.Contrasena === "clave-buena" ? Response.json({ idPersonas: idLogin, correo: cuerpo.Correo }) : new Response("", { status: 401 });
+    }
+    if (ruta.includes("/api/admin/vehiculos")) return Response.json({ total: 0, pagina: 1, tamanoPagina: 20, conteos: {}, vehiculos: [] });
+    return new Response("", { status: 404 });
+  };
+}
+
+async function iniciarSesion(correo = "jefa@domis.co", id = "7") {
+  galletas.set("sesion", await auth.firmarSesion({ id, correo, nombre: "Jefa Central" }));
+}
+
+const codigoActual = () => totp.codigoTotp(totp.decodificarBase32(SECRETO_RFC), totp.pasoTotp(Date.now()));
+const abrir = (cuerpo) =>
+  accesoRoute.POST(new Request("https://domisrous.example/api/central/acceso", { method: "POST", body: JSON.stringify(cuerpo), headers: { "x-real-ip": "203.0.113.9" } }));
+
+// ───────── TOTP ─────────
+
+test("TOTP: coincide con los vectores del RFC 6238 (SHA-1, 6 dígitos)", () => {
+  const secreto = totp.decodificarBase32(SECRETO_RFC);
+  assert.equal(secreto.toString("ascii"), "12345678901234567890");
+  assert.equal(totp.codigoTotp(secreto, totp.pasoTotp(59_000)), "287082");
+  assert.equal(totp.codigoTotp(secreto, totp.pasoTotp(1_111_111_109_000)), "081804");
+  assert.equal(totp.codigoTotp(secreto, totp.pasoTotp(2_000_000_000_000)), "279037");
+});
+
+test("TOTP: admite ±30 s, rechaza códigos viejos y no deja reutilizar uno ya usado", () => {
+  const ahora = 1_111_111_109_000;
+  const paso = totp.verificarTotp(SECRETO_RFC, "081804", ahora);
+  assert.equal(paso, totp.pasoTotp(ahora));
+  assert.equal(totp.verificarTotp(SECRETO_RFC, "081804", ahora + 30_000), paso);
+  assert.equal(totp.verificarTotp(SECRETO_RFC, "081804", ahora + 90_000), null);
+  assert.equal(totp.verificarTotp(SECRETO_RFC, "081804", ahora, paso), null, "un código usado no vale otra vez");
+  assert.equal(totp.verificarTotp(SECRETO_RFC, "12345", ahora), null);
+  assert.equal(totp.verificarTotp("no-es-base32!", "081804", ahora), null);
+});
+
+test("TOTP: los secretos nuevos son Base32 de 160 bits y el enlace otpauth lleva el emisor", () => {
+  const secreto = totp.generarSecretoTotp();
+  assert.match(secreto, /^[A-Z2-7]{32}$/);
+  assert.equal(totp.decodificarBase32(secreto).length, 20);
+  assert.notEqual(totp.generarSecretoTotp(), secreto);
+  assert.match(totp.enlaceOtpauth(secreto, "jefa@domis.co"), /^otpauth:\/\/totp\/DomisRous%20Central%3Ajefa%40domis\.co\?secret=[A-Z2-7]{32}&issuer=DomisRous\+Central/);
+});
+
+// ───────── Super administradores y cookie ─────────
+
+test("CENTRAL_SUPERADMINS: correo:SECRETO, sin distinguir mayúsculas, ignorando entradas inválidas", () => {
+  const lista = seguridad.leerSuperAdmins(` Jefa@Domis.co:${SECRETO_RFC.toLowerCase()} , mal-formado, otro@x.co:CORTO\nsegundo@x.co:${SECRETO_RFC}`);
+  assert.deepEqual([...lista.keys()], ["jefa@domis.co", "segundo@x.co"]);
+  assert.equal(lista.get("jefa@domis.co").secretoTotp, SECRETO_RFC);
+  assert.equal(seguridad.leerSuperAdmins("").size, 0);
+});
+
+test("la cookie de la central está atada a la sesión y a la cuenta, y caduca a las 8 h", async () => {
+  const inicio = Math.floor(Date.now() / 1000);
+  const { token, sesion } = await seguridad.firmarCentral("7", "token-sesion-a", inicio);
+  assert.equal(sesion.expira - inicio, seguridad.INACTIVIDAD_CENTRAL_SEGUNDOS);
+  assert.ok(await seguridad.verificarCentral(token, "7", "token-sesion-a"));
+  assert.equal(await seguridad.verificarCentral(token, "8", "token-sesion-a"), null, "otra cuenta");
+  assert.equal(await seguridad.verificarCentral(token, "7", "token-sesion-b"), null, "otra sesión (p. ej. tras cerrar sesión)");
+  // Una cookie de sesión normal no sirve como cookie de la central.
+  const sesionNormal = await auth.firmarSesion({ id: "7", correo: "jefa@domis.co" });
+  assert.equal(await seguridad.verificarCentral(sesionNormal, "7", "token-sesion-a"), null);
+  // Renovar no extiende más allá del máximo.
+  const viejo = inicio - seguridad.DURACION_MAXIMA_CENTRAL_SEGUNDOS + 60;
+  const renovada = await seguridad.firmarCentral("7", "token-sesion-a", viejo);
+  assert.ok(renovada.sesion.expira <= viejo + seguridad.DURACION_MAXIMA_CENTRAL_SEGUNDOS);
+  const opciones = seguridad.opcionesCookieCentral(renovada.sesion.expira);
+  assert.equal(opciones.httpOnly, true);
+  assert.equal(opciones.sameSite, "strict");
+});
+
+// ───────── Ruta de acceso ─────────
+
+test("acceso: sin sesión, sin estar en la lista o sin ser administrador en la base responde 404", async () => {
+  simularBackend();
+  assert.equal((await accesoRoute.GET()).status, 404);
+  await iniciarSesion("otra@domis.co");
+  assert.equal((await accesoRoute.GET()).status, 404, "no está en CENTRAL_SUPERADMINS");
+  simularBackend({ administrador: false });
+  await iniciarSesion();
+  assert.equal((await accesoRoute.GET()).status, 404, "le quitaron el rol en la base");
+  assert.equal((await abrir({ contrasena: "clave-buena", codigo: codigoActual() })).status, 404);
+  delete process.env.CENTRAL_SUPERADMINS;
+  simularBackend();
+  assert.equal((await accesoRoute.GET()).status, 404, "sin la variable nadie entra");
+});
+
+test("acceso: exige contraseña y código; no dice cuál falló y abre con ambos correctos", async () => {
+  simularBackend();
+  await iniciarSesion();
+  assert.deepEqual(await (await accesoRoute.GET()).json(), { abierta: false });
+
+  const malaClave = await abrir({ contrasena: "otra", codigo: codigoActual() });
+  assert.equal(malaClave.status, 401);
+  const malCodigo = await abrir({ contrasena: "clave-buena", codigo: "000000" === codigoActual() ? "111111" : "000000" });
+  assert.equal(malCodigo.status, 401);
+  assert.equal((await malaClave.json()).error, (await malCodigo.json()).error);
+
+  const login = llamadas.find((l) => l.url.endsWith("/api/Usuarios/Login"));
+  assert.equal(JSON.parse(login.opciones.body).Correo, "jefa@domis.co", "la contraseña se comprueba contra la cuenta de la sesión");
+  assert.equal(login.opciones.headers["X-Cliente-Ip"], "203.0.113.9");
+
+  const abierta = await abrir({ contrasena: "clave-buena", codigo: codigoActual() });
+  assert.equal(abierta.status, 200);
+  const datos = await abierta.json();
+  assert.equal(datos.abierta, true);
+  assert.ok(datos.maximo - datos.expira > 7 * 3600 * 1000);
+  assert.ok(galletas.has("central"));
+  assert.equal((await (await accesoRoute.GET()).json()).abierta, true);
+  assert.ok(auditoria.some((l) => l.includes("central_abierta")));
+  assert.ok(!auditoria.some((l) => l.includes("clave-buena")), "la auditoría nunca guarda contraseñas");
+
+  // El mismo código no sirve dos veces.
+  galletas.delete("central");
+  assert.equal((await abrir({ contrasena: "clave-buena", codigo: codigoActual() })).status, 401);
+});
+
+test("acceso: 5 intentos fallidos bloquean 15 minutos aunque luego acierte", async () => {
+  simularBackend();
+  await iniciarSesion();
+  for (let i = 0; i < 5; i++) assert.equal((await abrir({ contrasena: "mal", codigo: "123456" })).status, 401);
+  const bloqueado = await abrir({ contrasena: "clave-buena", codigo: codigoActual() });
+  assert.equal(bloqueado.status, 429);
+  assert.ok(Number(bloqueado.headers.get("Retry-After")) > 800);
+});
+
+test("acceso: DELETE bloquea la central y las rutas de datos piden verificarse de nuevo", async () => {
+  simularBackend();
+  await iniciarSesion();
+  const consulta = () => vehiculosCentral.GET(new Request("https://domisrous.example/api/central/vehiculos?estado=aprobado"));
+
+  const bloqueada = await consulta();
+  assert.equal(bloqueada.status, 401);
+  assert.equal((await bloqueada.json()).bloqueada, true);
+
+  await abrir({ contrasena: "clave-buena", codigo: codigoActual() });
+  assert.equal((await consulta()).status, 200);
+  const ultima = llamadas.at(-1).url;
+  assert.match(ultima, /\/api\/admin\/vehiculos\?idAdmin=7&pagina=1&estado=aprobado$/);
+
+  await accesoRoute.DELETE(new Request("https://domisrous.example/api/central/acceso", { method: "DELETE" }));
+  assert.equal(galletas.has("central"), false);
+  assert.equal((await consulta()).status, 401);
+
+  // Otra cuenta con sesión válida pero fuera de la lista: 404, aunque tenga la cookie de otra.
+  await iniciarSesion("otra@domis.co", "9");
+  assert.equal((await consulta()).status, 404);
+});
+
+// ───────── Contacto ─────────
+
+test("contacto: enlaces de WhatsApp, llamada, SMS y correo con el número del registro", () => {
+  assert.equal(contacto.celularInternacional("+57 300 123 4567"), "573001234567");
+  assert.equal(contacto.celularInternacional("3001234567"), "573001234567");
+  assert.equal(contacto.celularInternacional("6055551234"), null);
+  assert.equal(contacto.enlaceWhatsApp("300-123-4567", "Hola, ¿vas?"), "https://wa.me/573001234567?text=Hola%2C%20%C2%BFvas%3F");
+  assert.equal(contacto.enlaceLlamada("3001234567"), "tel:+573001234567");
+  assert.equal(contacto.enlaceLlamada("605 555 1234"), "tel:+576055551234", "fijos se pueden llamar");
+  assert.equal(contacto.enlaceSms("3001234567", "Ya llegó"), "sms:+573001234567?body=Ya%20lleg%C3%B3");
+  assert.equal(contacto.enlaceCorreo("ana@x.co", "Pedido DR-1001", "Hola"), "mailto:ana@x.co?subject=Pedido%20DR-1001&body=Hola");
+  assert.equal(contacto.enlaceWhatsApp("", "x"), null);
+
+  const sinNumero = contacto.enlacesDeContacto({ nombre: "Luis" });
+  assert.deepEqual(sinNumero.map((e) => e.href), [null, null, null, null]);
+  assert.match(sinNumero[0].motivo, /No tiene número/);
+  const completo = contacto.enlacesDeContacto({ telefono: "3001234567", correo: "l@x.co" }, { mensaje: "Hola" });
+  assert.deepEqual(completo.map((e) => e.id), ["whatsapp", "llamada", "sms", "correo"]);
+  assert.ok(completo.every((e) => e.href));
+});
+
+test("contacto: las plantillas incluyen el código y los datos del pedido", () => {
+  const texto = contacto.mensajePlantilla("repartidor_asignacion", { repartidor: "Andrés Mendoza", codigo: "DR-1042", recogida: "Calle 1", entrega: "Carrera 2", total: "$ 5.000" });
+  assert.match(texto, /^Hola, Andrés\./);
+  assert.match(texto, /DR-1042.*Calle 1.*Carrera 2.*\$ 5\.000/);
+  assert.equal(contacto.plantillaPorEstado("en-camino"), "cliente_en_camino");
+});
+
+// ───────── Operación ─────────
+
+const catalogo = { CENTRO: [10.4631, -73.2532], NORTE: [10.49, -73.25], SUR: [10.44, -73.26], ESTE: [10.465, -73.22] };
+const borrador = (de = "CENTRO", a = "NORTE") => ({
+  tipo: "paquete",
+  descripcion: "Caja de prueba",
+  tamano: "pequeno",
+  valorCompra: "",
+  recogida: { barrio: de, direccion: "Calle 10 # 5-20", referencia: "", contacto: "Ana", telefono: "3001112233" },
+  entrega: { barrio: a, direccion: "Carrera 9 # 30-11", referencia: "", contacto: "Luis", telefono: "3004445566" },
+  pago: "efectivo",
+  notas: "",
+});
+const nuevoPedido = (id, ahora, de, a) =>
+  pedidoDominio.crearPedido(borrador(de, a), { id, numero: 1, cliente: { id: "c1", nombre: "Ana" }, distanciaMetros: 3000, ahora });
+
+test("operación: alertas por pedido sin asignar, sin recoger y retrasado", () => {
+  const t0 = 1_700_000_000_000;
+  const p = nuevoPedido("p1", t0);
+  assert.deepEqual(operacion.alertasDePedido(p, t0 + 2 * 60_000), []);
+  assert.equal(operacion.alertasDePedido(p, t0 + 6 * 60_000)[0].tipo, "sin_repartidor");
+  assert.equal(operacion.nivelDeAlertas(operacion.alertasDePedido(p, t0 + 11 * 60_000)), "critico");
+  const asignado = pedidoDominio.aplicarAccion(p, "aceptar", { actor: { id: "r1", nombre: "Rosa" }, ahora: t0 + 60_000, porCentral: true });
+  assert.ok(operacion.alertasDePedido(asignado, t0 + 22 * 60_000).some((a) => a.tipo === "sin_recoger"));
+  assert.ok(operacion.alertasDePedido(asignado, t0 + 46 * 60_000).some((a) => a.tipo === "retraso"));
+});
+
+test("operación: sugiere primero a quien está disponible, con cupo y cerca de la recogida", () => {
+  const p = nuevoPedido("p1", 0, "CENTRO", "NORTE");
+  const repartidores = [
+    { id: "lejos", estado: "disponible", zona: "NORTE", capacidad: 1 },
+    { id: "cerca", estado: "disponible", zona: "CENTRO", capacidad: 1 },
+    { id: "descanso", estado: "descanso", zona: "CENTRO", capacidad: 1 },
+    { id: "lleno", estado: "ocupado", zona: "CENTRO", capacidad: 1 },
+    { id: "inactivo", estado: "disponible", zona: "CENTRO", capacidad: 1, activo: false },
+  ];
+  const otro = { ...nuevoPedido("p2", 0), domiciliario: { id: "lleno" }, estado: "asignado" };
+  const orden = operacion.sugerirRepartidores(p, repartidores, { pedidos: [otro], catalogo });
+  assert.deepEqual(orden.map((s) => s.repartidor.id), ["cerca", "lejos", "descanso", "lleno"]);
+  assert.ok(orden[0].motivos.includes("Misma zona"));
+  assert.equal(orden.find((s) => s.repartidor.id === "lleno").apto, false);
+});
+
+test("operación: los cupones validan vigencia, usos y mínimo, y nunca descuentan más que el servicio", () => {
+  const ahora = new Date(2026, 11, 14, 12).getTime();
+  const base = { activo: true, tipo: "porcentaje", valor: 50, usos: 0 };
+  assert.deepEqual(operacion.aplicarCupon(base, { envio: 5000, ahora }), { valido: true, descuento: 2500, error: null });
+  assert.equal(operacion.aplicarCupon({ ...base, tipo: "valor", valor: 9000 }, { envio: 5000, ahora }).descuento, 5000);
+  assert.equal(operacion.aplicarCupon({ ...base, tipo: "envio_gratis" }, { envio: 4300, ahora }).descuento, 4300);
+  assert.match(operacion.aplicarCupon({ ...base, activo: false }, { envio: 5000, ahora }).error, /desactivado/);
+  assert.match(operacion.aplicarCupon({ ...base, hasta: "2026-12-13" }, { envio: 5000, ahora }).error, /venció/);
+  assert.match(operacion.aplicarCupon({ ...base, desde: "2026-12-15" }, { envio: 5000, ahora }).error, /vigente/);
+  assert.match(operacion.aplicarCupon({ ...base, usosMaximos: 2, usos: 2 }, { envio: 5000, ahora }).error, /todas las veces/);
+  assert.match(operacion.aplicarCupon({ ...base, minimo: 6000 }, { envio: 5000, ahora }).error, /desde/);
+  assert.equal(operacion.aplicarCupon(null, { envio: 5000, ahora }).valido, false);
+  assert.deepEqual(Object.keys(operacion.validarCupon({ codigo: "AB", tipo: "porcentaje", valor: 150 })).sort(), ["codigo", "valor"]);
+  assert.equal(operacion.normalizarCodigo(" envío-gratis 2 "), "ENVOGRATIS2");
+});
+
+test("operación: estadísticas por día, repartidor, comercio y canal; CSV seguro para Excel", () => {
+  const ahora = new Date(2026, 11, 14, 18).getTime();
+  const entregado = (id, horasAtras, repartidor) => {
+    let p = nuevoPedido(id, ahora - horasAtras * 3600_000);
+    p = pedidoDominio.aplicarAccion(p, "aceptar", { actor: { id: repartidor, nombre: repartidor }, ahora: p.creadoEn + 60_000, porCentral: true });
+    p = pedidoDominio.aplicarAccion(p, "recoger", { actor: { id: repartidor }, ahora: p.creadoEn + 600_000, porCentral: true });
+    return pedidoDominio.aplicarAccion(p, "entregar", { actor: { id: repartidor }, ahora: p.creadoEn + 1_800_000, porCentral: true });
+  };
+  const pedidos = [entregado("a", 1, "r1"), entregado("b", 2, "r1"), entregado("c", 30, "r2"), { ...nuevoPedido("d", ahora - 3600_000), origen: "central", canal: "whatsapp" }];
+  const ops = { a: { descuento: 1000, comercioId: "co-1" }, b: {}, c: {} };
+  const e = operacion.estadisticas(pedidos, ops, [{ id: "co-1", nombre: "Droguería" }], { ahora, dias: 7 });
+  assert.equal(e.porDia.length, 7);
+  assert.equal(e.porDia[6].etiqueta, "hoy");
+  assert.equal(e.porDia[6].pedidos, 3);
+  assert.equal(e.porDia[6].entregados, 2);
+  assert.equal(e.totales.entregados, 3);
+  assert.equal(e.totales.minutosPromedio, 30);
+  assert.equal(e.porRepartidor[0].id, "r1");
+  assert.equal(e.porRepartidor[0].entregas, 2);
+  assert.equal(e.porComercio[0].nombre, "Droguería");
+  assert.deepEqual(e.porCanal.find((c) => c.etiqueta === "WhatsApp"), { etiqueta: "WhatsApp", total: 1 });
+  assert.equal(e.totales.ingresos, pedidos.slice(0, 3).reduce((s, p) => s + p.tarifa.total, 0) - 1000);
+
+  const csv = operacion.aCsv([{ a: "=HYPERLINK(1)", b: 'con "comillas"; y punto y coma' }], [{ clave: "a", titulo: "A" }, { clave: "b", titulo: "B" }]);
+  assert.ok(csv.startsWith("﻿A;B\r\n"));
+  assert.match(csv, /'=HYPERLINK\(1\)/);
+  assert.match(csv, /"con ""comillas""; y punto y coma"/);
+});
+
+// ───────── Rutas ─────────
+
+test("rutas: el orden óptimo recoge antes de entregar y no es más largo que ir pedido por pedido", () => {
+  const p1 = nuevoPedido("p1", 0, "CENTRO", "NORTE");
+  const p2 = nuevoPedido("p2", 0, "SUR", "CENTRO");
+  const p3 = { ...nuevoPedido("p3", 0, "ESTE", "SUR"), estado: "en-camino" };
+  const paradas = rutas.paradasDePedidos([p1, p2, p3], catalogo);
+  assert.equal(paradas.length, 5, "del pedido en camino solo queda la entrega");
+  const plan = rutas.optimizarRuta(catalogo.SUR, paradas);
+  assert.equal(plan.orden.length, 5);
+  assert.ok(rutas.respetaOrden(plan.orden));
+  assert.ok(plan.metros <= plan.metrosSinOptimizar);
+  assert.equal(plan.ahorroMetros, plan.metrosSinOptimizar - plan.metros);
+  assert.equal(rutas.respetaOrden([paradas[1], paradas[0]]), false);
+  assert.deepEqual(rutas.optimizarRuta(null, []).orden, []);
+});
+
+// ───────── Pedidos operados por la central ─────────
+
+function almacen() {
+  const datos = new Map();
+  return { getItem: (k) => datos.get(k) ?? null, setItem: (k, v) => datos.set(k, String(v)), removeItem: (k) => datos.delete(k) };
+}
+
+test("pedidos: la central registra, asigna, reasigna y cancela incluso en camino", async () => {
+  let reloj = 1_700_000_000_000;
+  const s = servicioPedidos.crearServicioPedidos({ almacenamiento: almacen(), reloj: () => reloj, cargarCatalogo: async () => catalogo });
+  const cliente = { id: "tel-573001112233", nombre: "Ana" };
+  // Sin límite de 3 pedidos abiertos por cliente para la central.
+  for (let i = 0; i < 4; i++) await s.crearComoCentral(borrador(), cliente, { canal: "telefono" });
+  const [pedido] = await s.todos();
+  assert.equal(pedido.origen, "central");
+  assert.equal(pedido.canal, "telefono");
+
+  // La simulación no asigna pedidos de la central.
+  reloj += 60_000;
+  assert.equal(simulacion.avanzarSimulacion(pedido, reloj, () => 0.1).estado, "buscando");
+
+  const rosa = { id: "r-1", nombre: "Rosa", vehiculo: "Moto", telefono: "3009998877" };
+  const asignado = await s.asignarComoCentral(pedido.id, rosa);
+  assert.equal(asignado.estado, "asignado");
+  assert.equal(asignado.domiciliario.telefono, "3009998877");
+  assert.equal(asignado.historial.at(-1).por, "central");
+  await assert.rejects(s.asignarComoCentral(pedido.id, rosa), /ya tiene este pedido/);
+  const reasignado = await s.asignarComoCentral(pedido.id, { id: "r-2", nombre: "Iván" });
+  assert.equal(reasignado.domiciliario.id, "r-2");
+  assert.deepEqual(reasignado.historial.map((h) => h.estado), ["buscando", "asignado", "buscando", "asignado"]);
+
+  await s.accionComoCentral(pedido.id, "recoger");
+  const cancelado = await s.accionComoCentral(pedido.id, "cancelar", "El cliente no estaba");
+  assert.equal(cancelado.estado, "cancelado");
+  assert.equal(cancelado.motivoCancelacion, "El cliente no estaba");
+  await assert.rejects(s.accionComoCentral(pedido.id, "aceptar"), /no permitida/);
+
+  // Un cliente sigue sin poder cancelar un pedido que ya va en camino.
+  const [otro] = (await s.todos()).filter((p) => p.estado === "buscando");
+  await s.asignarComoCentral(otro.id, rosa);
+  await s.accionComoCentral(otro.id, "recoger");
+  await assert.rejects(s.cancelar(otro.id, cliente.id), /ya fue recogido/);
+});
+
+// ───────── Datos de la central ─────────
+
+test("central: un repartidor se puede agregar sin ningún dato; si se dan, se valida su formato", async () => {
+  const s = servicioCentral.crearServicioCentral({ reloj: () => 1_700_000_000_000 });
+  const vacio = await s.guardarRepartidor({});
+  assert.equal(servicioCentral.nombreRepartidor(vacio), "Repartidor sin nombre");
+  assert.equal(vacio.telefono, "");
+  assert.equal(vacio.origen, "central");
+
+  const completo = await s.guardarRepartidor({ primerNombre: "Rosa", primerApellido: "Daza", telefono: "+57 300 999 8877", vehiculo: { tipo: "Moto", placa: "abc12d", capacidad: "2" } });
+  assert.equal(completo.telefono, "3009998877");
+  assert.equal(completo.vehiculo.placa, "ABC12D");
+  assert.equal(completo.vehiculo.capacidad, 2);
+
+  await assert.rejects(s.guardarRepartidor({ telefono: "12345" }), /Celular/);
+  await assert.rejects(s.guardarRepartidor({ correo: "no-es-correo" }), /Correo/);
+  assert.deepEqual(servicioCentral.validarRepartidor({ edad: 12, cedula: "12a" }), { cedula: "Solo números, máximo 10 dígitos.", edad: "Entre 16 y 99 años." });
+
+  const estado = await s.leerTodo();
+  assert.ok(estado.repartidores.some((r) => r.id === completo.id));
+  assert.ok(estado.bitacora.some((b) => b.accion === "Repartidor creado" && b.detalle === "Rosa Daza"));
+});
+
+test("central: cupones, reclamos y operación quedan registrados (y el uso del cupón se cuenta una vez)", async () => {
+  const s = servicioCentral.crearServicioCentral({ reloj: () => 1_700_000_000_000 });
+  await s.actualizarOperacion("p1", { cupon: "BIENVENIDA", descuento: 2000 });
+  await s.actualizarOperacion("p1", { cupon: "BIENVENIDA", estadoPago: "pagado" });
+  const estado = await s.leerTodo();
+  assert.equal(estado.cupones.find((c) => c.codigo === "BIENVENIDA").usos, 1);
+  assert.equal(estado.operaciones.p1.estadoPago, "pagado");
+
+  const reclamo = await s.crearReclamo({ pedidoId: "p1", tipo: "retraso", descripcion: "Llegó una hora tarde" });
+  const resuelto = await s.actualizarReclamo(reclamo.id, { estado: "resuelto", nota: "Se ofreció cupón" });
+  assert.equal(resuelto.estado, "resuelto");
+  assert.ok(resuelto.resueltoEn);
+  assert.equal(resuelto.notas[0].texto, "Se ofreció cupón");
+  await assert.rejects(s.crearReclamo({ descripcion: "" }), /Describe/);
+  await assert.rejects(s.eliminar("repartidores", "x"), /no válida/);
+});
