@@ -50,8 +50,8 @@ backend en Vercel. Configura la misma `INTERNAL_API_KEY` como variable privada
 en el servicio del backend; genera una clave aleatoria y no la publiques.
 
 El backend configura su conexión a PostgreSQL mediante
-`ConnectionStrings__Supabase` en el entorno donde está desplegado. No copies
-`DATABASE_URL` al navegador ni la declares como `NEXT_PUBLIC_*`.
+`ConnectionStrings__Supabase` en el entorno donde está desplegado. El frontend
+no se conecta a PostgreSQL: todo acceso a datos pasa por la API.
 
 ## Viajes y reservas
 

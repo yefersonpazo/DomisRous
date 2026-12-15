@@ -14,7 +14,7 @@ Aplicación Next.js 16 con React 19 y App Router. Las rutas de página y API est
 
 - `src/lib/auth.ts` firma y verifica la sesión del frontend con JWT.
 - `src/lib/backendApi.ts` prepara llamadas al backend.
-- `src/lib/db.ts` mantiene un pool PostgreSQL directo usado por algunos flujos existentes.
+- El frontend no accede a PostgreSQL directamente: todos los datos pasan por la API.
 
 Relacionado con [[Mapa - Arquitectura]], [[Mapa - Backend]], [[Flujo - Sesión]], [[Flujo - Viajes]], [[Dominio - Mensajes]] y [[Mapa - Datos]].
 
