@@ -131,6 +131,8 @@ export function avanzarSimulacion(pedido, ahora, aleatorio) {
       // Pedido del mercado simulado: si nadie lo toma, se lo lleva otro domiciliario.
       return actual.expiraEn && ahora >= actual.expiraEn ? null : actual;
     }
+    // Los pedidos que registra la central los asigna la central, no la simulación.
+    if (actual.estado === ESTADOS.BUSCANDO && actual.origen === "central") return actual;
     if (actual.estado === ESTADOS.BUSCANDO && ahora - desde >= TIEMPOS_SIMULACION.ASIGNAR) {
       actual = aplicarAccion(actual, ACCIONES.ACEPTAR, {
         actor: elegir(DOMICILIARIOS_SIMULADOS, aleatorio),

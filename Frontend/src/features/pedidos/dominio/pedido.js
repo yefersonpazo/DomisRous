@@ -178,16 +178,23 @@ export function crearPedido(borrador, { id, numero, cliente, distanciaMetros, ah
  * Aplica una acción y devuelve el pedido nuevo (no modifica el original).
  * @param {object} pedido Pedido actual.
  * @param {string} accion Una de ACCIONES.
- * @param {{actor: {id: string, nombre?: string, vehiculo?: string, simulado?: boolean}, ahora: number, motivo?: string}} datos
+ * @param {{actor: {id: string, nombre?: string, vehiculo?: string, simulado?: boolean}, ahora: number, motivo?: string,
+ *   porCentral?: boolean}} datos `porCentral`: la central de domicilios actúa en nombre de cualquiera de las
+ *   partes (asigna repartidor, marca recogidas y entregas que le reportan, cancela incluso en camino).
+ *   Con ACEPTAR, `actor` es el repartidor asignado.
  * @returns {object} Pedido actualizado.
  * @throws {Error} Si la acción no se permite.
  */
-export function aplicarAccion(pedido, accion, { actor, ahora, motivo }) {
-  const destino = estadoTrasAccion(pedido.estado, accion);
+export function aplicarAccion(pedido, accion, { actor, ahora, motivo, porCentral = false }) {
+  const cancelaEnCamino = porCentral && accion === ACCIONES.CANCELAR && pedido.estado === ESTADOS.EN_CAMINO;
+  const destino = cancelaEnCamino ? ESTADOS.CANCELADO : estadoTrasAccion(pedido.estado, accion);
   if (!destino) throw new Error(mensajeAccionNoPermitida(pedido.estado, accion));
 
-  const rol = rolDeAccion(accion);
+  const rol = porCentral ? "central" : rolDeAccion(accion);
   const idActor = String(actor?.id ?? "");
+  if (rol === "central" && accion === ACCIONES.ACEPTAR && idActor === pedido.cliente.id) {
+    throw new Error("El repartidor no puede ser quien pidió el domicilio.");
+  }
   if (rol === "cliente" && idActor !== pedido.cliente.id) {
     throw new Error("Solo quien pidió el domicilio puede cancelarlo.");
   }
@@ -201,7 +208,7 @@ export function aplicarAccion(pedido, accion, { actor, ahora, motivo }) {
   const siguiente = {
     ...pedido,
     estado: destino,
-    historial: [...pedido.historial, { estado: destino, fecha: ahora }],
+    historial: [...pedido.historial, { estado: destino, fecha: ahora, ...(porCentral ? { por: "central" } : {}) }],
     actualizadoEn: ahora,
   };
   if (accion === ACCIONES.ACEPTAR) {
@@ -211,6 +218,7 @@ export function aplicarAccion(pedido, accion, { actor, ahora, motivo }) {
       vehiculo: texto(actor.vehiculo) || "Moto",
       calificacion: Number.isFinite(actor.calificacion) ? actor.calificacion : null,
       simulado: Boolean(actor.simulado),
+      ...(porCentral && actor.telefono ? { telefono: String(actor.telefono) } : {}),
     };
   }
   if (accion === ACCIONES.LIBERAR) siguiente.domiciliario = null;

@@ -133,6 +133,23 @@ public sealed class VerificacionConductoresTests
     }
 
     [Fact]
+    public async Task LaListaYElDetalleIncluyenElPrimerCelularDelConductor()
+    {
+        await using var context = await Contexto();
+        context.Set<TelefonoUsuario>().AddRange(
+            new TelefonoUsuario { IdTelefono = 11, IdUsuario = Conductor, Telefono = "+573001112233" },
+            new TelefonoUsuario { IdTelefono = 12, IdUsuario = Conductor, Telefono = "+573004445566" });
+        await context.SaveChangesAsync();
+
+        var lista = (await Controlador(context).GetVehiculos(Admin, null, 1, default)).Value!;
+        var detalle = (await Controlador(context).GetVehiculo(5, Admin, default)).Value!;
+
+        Assert.Equal("+573001112233", lista.Vehiculos.Single(v => v.IdVehiculo == 5).Conductor.Telefono);
+        Assert.Null(lista.Vehiculos.Single(v => v.IdVehiculo == 6).Conductor.Telefono);
+        Assert.Equal("+573001112233", detalle.Conductor.Telefono);
+    }
+
+    [Fact]
     public async Task SiElAlmacenFallaElDetalleLlegaSinEnlaces()
     {
         await using var context = await Contexto();

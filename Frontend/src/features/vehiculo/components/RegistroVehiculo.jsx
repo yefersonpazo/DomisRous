@@ -19,6 +19,7 @@ export default function RegistroVehiculo({
   vehiculo,
   fotoPerfilUsuario = null,
   pedirFotoPerfil = false,
+  pedirTelefono = false,
   error,
   guardando,
   onFieldChange,
@@ -61,6 +62,29 @@ export default function RegistroVehiculo({
         </p>
 
         {error && <div className="alert alert-danger" role="alert">{error}</div>}
+
+        {pedirTelefono && (
+          <div className="registro-vehiculo__field">
+            <label className="form-label fw-semibold" htmlFor="telefono-domiciliario">
+              Tu celular (WhatsApp)
+            </label>
+            <input
+              className="form-control"
+              id="telefono-domiciliario"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel-national"
+              required
+              placeholder="300 123 4567"
+              aria-describedby="telefono-domiciliario-ayuda"
+              value={vehiculo.telefono ?? ""}
+              onChange={(evento) => onFieldChange("telefono", evento.target.value)}
+            />
+            <small id="telefono-domiciliario-ayuda" className="d-block text-secondary">
+              Obligatorio: tu cuenta no tiene celular y la central lo usa para coordinar tus entregas por WhatsApp o llamada.
+            </small>
+          </div>
+        )}
 
         <div className="mb-3">
           <label className="form-label fw-semibold" htmlFor="tipo-vehiculo">Tipo de vehículo</label>

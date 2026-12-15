@@ -10,6 +10,7 @@ import useInstalacionApp from "../../../hooks/useInstalacionApp";
 import { usePerfil } from "../../configuracion/context/PerfilContext";
 import { obtenerServicioPedidos } from "../../pedidos/servicios";
 import { MODOS } from "../constants/navegacion";
+import { useEsSuperAdministrador } from "../../administracion/hooks/useEsSuperAdministrador";
 
 function Opcion({ icono, titulo, detalle, onClick, href, peligro = false }) {
   const contenido = (
@@ -48,6 +49,7 @@ export default function Cuenta({ modo, esAdministrador, estadoDomiciliario, onNa
   const router = useRouter();
   const { perfil } = usePerfil();
   const { disponible: puedeInstalar, instalar } = useInstalacionApp();
+  const esSuperAdministrador = useEsSuperAdministrador(esAdministrador);
   const otroModo = modo === MODOS.CLIENTE ? MODOS.DOMICILIARIO : MODOS.CLIENTE;
   const etiquetaDomiciliario = {
     aprobado: "Domiciliario verificado",
@@ -114,6 +116,9 @@ export default function Cuenta({ modo, esAdministrador, estadoDomiciliario, onNa
         <Opcion icono="bi-star" titulo="Calificaciones" detalle="Lo que opinan de ti y lo que has calificado" onClick={() => onNavegar("calificaciones")} />
         {esAdministrador && (
           <Opcion icono="bi-shield-check" titulo="Administración" detalle="Verificar domiciliarios y revisar reportes" onClick={() => onNavegar("administracion")} />
+        )}
+        {esSuperAdministrador && (
+          <Opcion icono="bi-broadcast-pin" titulo="Central de domicilios" detalle="Pedidos, repartidores, rutas, pagos y soporte (pide verificación)" href="/central" />
         )}
         {puedeInstalar && <Opcion icono="bi-download" titulo="Instalar app" detalle="Ábrela desde la pantalla de inicio" onClick={() => void instalar()} />}
       </ul>
