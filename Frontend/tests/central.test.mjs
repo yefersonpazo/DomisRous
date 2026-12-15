@@ -47,9 +47,9 @@ let contacto;
 let operacion;
 let rutas;
 let pedidoDominio;
-let simulacion;
-let servicioPedidos;
 let servicioCentral;
+let pedidosRoute;
+let operacionRoute;
 
 before(async () => {
   totp = await import("../src/lib/central/totp.ts");
@@ -61,9 +61,9 @@ before(async () => {
   operacion = await import("../src/features/central/dominio/operacion.js");
   rutas = await import("../src/features/central/dominio/rutas.js");
   pedidoDominio = await import("../src/features/pedidos/dominio/pedido.js");
-  simulacion = await import("../src/features/pedidos/dominio/simulacion.js");
-  servicioPedidos = await import("../src/features/pedidos/servicios/servicioPedidos.js");
   servicioCentral = await import("../src/features/central/servicios/servicioCentral.js");
+  pedidosRoute = await import("../app/api/pedidos/[[...ruta]]/route.ts");
+  operacionRoute = await import("../app/api/central/operacion/[...ruta]/route.ts");
 });
 
 const fetchOriginal = globalThis.fetch;
@@ -93,7 +93,7 @@ afterEach(() => {
 });
 
 /** Backend simulado: /admin/yo dice si es administrador; /Usuarios/Login acepta «clave-buena». */
-function simularBackend({ administrador = true, idLogin = 7 } = {}) {
+function simularBackend({ administrador = true, idLogin = 7, otras = null } = {}) {
   globalThis.fetch = async (url, opciones = {}) => {
     const ruta = String(url);
     llamadas.push({ url: ruta, opciones });
@@ -103,6 +103,8 @@ function simularBackend({ administrador = true, idLogin = 7 } = {}) {
       return cuerpo.Contrasena === "clave-buena" ? Response.json({ idPersonas: idLogin, correo: cuerpo.Correo }) : new Response("", { status: 401 });
     }
     if (ruta.includes("/api/admin/vehiculos")) return Response.json({ total: 0, pagina: 1, tamanoPagina: 20, conteos: {}, vehiculos: [] });
+    const otra = otras?.(ruta, opciones);
+    if (otra) return otra;
     return new Response("", { status: 404 });
   };
 }
@@ -383,86 +385,215 @@ test("rutas: el orden óptimo recoge antes de entregar y no es más largo que ir
   assert.deepEqual(rutas.optimizarRuta(null, []).orden, []);
 });
 
-// ───────── Pedidos operados por la central ─────────
+// ───────── Rutas de pedidos y de la operación de la central ─────────
 
-function almacen() {
-  const datos = new Map();
-  return { getItem: (k) => datos.get(k) ?? null, setItem: (k, v) => datos.set(k, String(v)), removeItem: (k) => datos.delete(k) };
+/** Contexto de una ruta comodín de Next.js. */
+const segmentos = (...ruta) => ({ params: Promise.resolve({ ruta: ruta.length ? ruta : undefined }) });
+
+/** Respuesta del backend para cualquier ruta de pedidos o de la central: devuelve lo que recibió. */
+function ecoBackend(ruta, opciones) {
+  if (!/\/api\/(pedidos|central)\b/.test(ruta)) return null;
+  const cuerpo = typeof opciones.body === "string" ? JSON.parse(opciones.body) : null;
+  return Response.json({ ruta, metodo: opciones.method ?? "GET", cuerpo });
 }
 
-test("pedidos: la central registra, asigna, reasigna y cancela incluso en camino", async () => {
-  let reloj = 1_700_000_000_000;
-  const s = servicioPedidos.crearServicioPedidos({ almacenamiento: almacen(), reloj: () => reloj, cargarCatalogo: async () => catalogo });
-  const cliente = { id: "tel-573001112233", nombre: "Ana" };
-  // Sin límite de 3 pedidos abiertos por cliente para la central.
-  for (let i = 0; i < 4; i++) await s.crearComoCentral(borrador(), cliente, { canal: "telefono" });
-  const [pedido] = await s.todos();
-  assert.equal(pedido.origen, "central");
-  assert.equal(pedido.canal, "telefono");
+test("pedidos (ruta): exige sesión, pone el id de la sesión y solo deja pasar rutas conocidas", async () => {
+  simularBackend({ otras: ecoBackend });
+  const ruta = pedidosRoute;
+  const pedir = (metodo, cuerpo, ...partes) =>
+    ruta[metodo](
+      new Request("https://domisrous.example/api/pedidos", { method: metodo, body: cuerpo ? JSON.stringify(cuerpo) : undefined }),
+      segmentos(...partes),
+    );
 
-  // La simulación no asigna pedidos de la central.
-  reloj += 60_000;
-  assert.equal(simulacion.avanzarSimulacion(pedido, reloj, () => 0.1).estado, "buscando");
+  assert.equal((await pedir("GET", null, "mios")).status, 401);
+  await iniciarSesion("cliente@domis.co", "12");
 
-  const rosa = { id: "r-1", nombre: "Rosa", vehiculo: "Moto", telefono: "3009998877" };
-  const asignado = await s.asignarComoCentral(pedido.id, rosa);
-  assert.equal(asignado.estado, "asignado");
-  assert.equal(asignado.domiciliario.telefono, "3009998877");
-  assert.equal(asignado.historial.at(-1).por, "central");
-  await assert.rejects(s.asignarComoCentral(pedido.id, rosa), /ya tiene este pedido/);
-  const reasignado = await s.asignarComoCentral(pedido.id, { id: "r-2", nombre: "Iván" });
-  assert.equal(reasignado.domiciliario.id, "r-2");
-  assert.deepEqual(reasignado.historial.map((h) => h.estado), ["buscando", "asignado", "buscando", "asignado"]);
+  const mios = await (await pedir("GET", null, "mios")).json();
+  assert.match(mios.ruta, /\/api\/pedidos\/mios\?idUsuario=12$/);
 
-  await s.accionComoCentral(pedido.id, "recoger");
-  const cancelado = await s.accionComoCentral(pedido.id, "cancelar", "El cliente no estaba");
-  assert.equal(cancelado.estado, "cancelado");
-  assert.equal(cancelado.motivoCancelacion, "El cliente no estaba");
-  await assert.rejects(s.accionComoCentral(pedido.id, "aceptar"), /no permitida/);
+  // El idUsuario del navegador se descarta: manda el de la sesión.
+  const creado = await (await pedir("POST", { borrador: { tipo: "paquete" }, idUsuario: 999 })).json();
+  assert.equal(creado.cuerpo.idUsuario, 12);
+  assert.deepEqual(creado.cuerpo.borrador, { tipo: "paquete" });
 
-  // Un cliente sigue sin poder cancelar un pedido que ya va en camino.
-  const [otro] = (await s.todos()).filter((p) => p.estado === "buscando");
-  await s.asignarComoCentral(otro.id, rosa);
-  await s.accionComoCentral(otro.id, "recoger");
-  await assert.rejects(s.cancelar(otro.id, cliente.id), /ya fue recogido/);
+  const aceptado = await (await pedir("POST", null, "41", "aceptar")).json();
+  assert.match(aceptado.ruta, /\/api\/pedidos\/41\/aceptar$/);
+  assert.deepEqual(aceptado.cuerpo, { idUsuario: 12 });
+
+  const desconocidas = [
+    ["GET", "41", "historial"],
+    ["POST", "41", "borrar"],
+    ["PUT", "41"],
+    ["GET", "..", "admin"],
+    ["GET", "41%2F..%2Fadmin"],
+  ];
+  const antes = llamadas.length;
+  for (const [metodo, ...partes] of desconocidas) {
+    const manejador = ruta[metodo];
+    assert.equal((await pedir(metodo, metodo === "GET" ? null : {}, ...partes)).status, 404, `${metodo} ${partes.join("/")}`);
+    assert.ok(manejador);
+  }
+  assert.equal(llamadas.length, antes, "lo no permitido no llega al backend");
+  assert.equal(ruta.DELETE, undefined);
 });
 
-// ───────── Datos de la central ─────────
+test("central (ruta): pide la central abierta, pone el idAdmin y valida los documentos", async () => {
+  simularBackend({ otras: ecoBackend });
+  const ruta = operacionRoute;
+  const pedir = (metodo, cuerpo, ...partes) =>
+    ruta[metodo](
+      new Request("https://domisrous.example/api/central/operacion", {
+        method: metodo,
+        body: cuerpo instanceof FormData ? cuerpo : cuerpo ? JSON.stringify(cuerpo) : undefined,
+      }),
+      segmentos(...partes),
+    );
 
-test("central: un repartidor se puede agregar sin ningún dato; si se dan, se valida su formato", async () => {
-  const s = servicioCentral.crearServicioCentral({ reloj: () => 1_700_000_000_000 });
-  const vacio = await s.guardarRepartidor({});
-  assert.equal(servicioCentral.nombreRepartidor(vacio), "Repartidor sin nombre");
-  assert.equal(vacio.telefono, "");
-  assert.equal(vacio.origen, "central");
+  // Sin sesión de super administrador: 404 (no se revela que existe). Con sesión pero bloqueada: 401.
+  assert.equal((await pedir("GET", null, "estado")).status, 404);
+  await iniciarSesion();
+  const bloqueada = await pedir("GET", null, "estado");
+  assert.equal(bloqueada.status, 401);
+  assert.equal((await bloqueada.json()).bloqueada, true);
 
-  const completo = await s.guardarRepartidor({ primerNombre: "Rosa", primerApellido: "Daza", telefono: "+57 300 999 8877", vehiculo: { tipo: "Moto", placa: "abc12d", capacidad: "2" } });
-  assert.equal(completo.telefono, "3009998877");
-  assert.equal(completo.vehiculo.placa, "ABC12D");
-  assert.equal(completo.vehiculo.capacidad, 2);
+  await abrir({ contrasena: "clave-buena", codigo: codigoActual() });
+  const estado = await (await pedir("GET", null, "estado")).json();
+  assert.match(estado.ruta, /\/api\/central\/estado\?idAdmin=7$/);
 
+  const asignado = await (await pedir("POST", { idRepartidor: 5, idAdmin: 1 }, "pedidos", "41", "asignar")).json();
+  assert.deepEqual(asignado.cuerpo, { idRepartidor: 5, idAdmin: 7 });
+  const borrado = await (await pedir("DELETE", null, "cupones", "3")).json();
+  assert.match(borrado.ruta, /\/api\/central\/cupones\/3\?idAdmin=7$/);
+  assert.equal((await pedir("DELETE", null, "pedidos", "41")).status, 404);
+  assert.equal((await pedir("GET", null, "repartidores")).status, 404);
+  assert.equal((await pedir("DELETE", null, "repartidores", "5", "documentos", "otro")).status, 404);
+
+  // Documentos: campo de la lista, PDF para doc_*, imagen para fotos, máximo 4 MB.
+  const formulario = (campo, archivo) => {
+    const datos = new FormData();
+    datos.append("campo", campo);
+    if (archivo) datos.append("archivo", archivo, archivo.name);
+    return datos;
+  };
+  const pdf = new File([new Uint8Array([37, 80, 68, 70])], "soat.pdf", { type: "application/pdf" });
+  const foto = new File([new Uint8Array([255, 216, 255])], "cara.jpg", { type: "image/jpeg" });
+  const subir = (datos) => pedir("POST", datos, "repartidores", "5", "documentos");
+  assert.equal((await subir(formulario("doc_soat", foto))).status, 400);
+  assert.equal((await subir(formulario("foto_perfil", pdf))).status, 400);
+  assert.equal((await subir(formulario("contrato", pdf))).status, 400);
+  assert.equal((await subir(formulario("doc_soat"))).status, 400);
+  const grande = new File([new Uint8Array(4_000_001)], "grande.pdf", { type: "application/pdf" });
+  assert.equal((await subir(formulario("doc_soat", grande))).status, 400);
+
+  globalThis.fetch = ((anterior) => async (url, opciones = {}) => {
+    if (String(url).endsWith("/api/central/repartidores/5/documentos")) {
+      const recibido = opciones.body;
+      llamadas.push({ url: String(url), opciones });
+      return Response.json(
+        { campo: recibido.get("campo"), idAdmin: recibido.get("idAdmin"), nombre: recibido.get("archivo").name },
+        { status: 201 },
+      );
+    }
+    return anterior(url, opciones);
+  })(globalThis.fetch);
+  const datos = formulario("doc_soat", pdf);
+  datos.append("idAdmin", "1");
+  const subido = await subir(datos);
+  assert.equal(subido.status, 201);
+  assert.deepEqual(await subido.json(), { campo: "doc_soat", idAdmin: "7", nombre: "soat.pdf" });
+});
+
+// ───────── Servicio de la central (API) ─────────
+
+function apiCentral(rutas) {
+  const enviados = [];
+  const pedir = async (url, opciones = {}) => {
+    const metodo = opciones.method ?? "GET";
+    const cuerpo = typeof opciones.body === "string" ? JSON.parse(opciones.body) : opciones.body;
+    enviados.push({ metodo, url, cuerpo });
+    const respuesta = rutas[`${metodo} ${url}`];
+    if (!respuesta) return Response.json({ error: "No encontrado." }, { status: 404 });
+    const { status = 200, json = null } = typeof respuesta === "function" ? respuesta(cuerpo) : respuesta;
+    return status === 204 ? new Response(null, { status }) : Response.json(json, { status });
+  };
+  const avisos = { avisos: 0, avisar() { this.avisos++; }, suscribir: () => () => {} };
+  return { pedir, enviados, avisos };
+}
+
+test("central (servicio): lee el estado con ids de texto y valida antes de enviar", async () => {
+  const { pedir, enviados, avisos } = apiCentral({
+    "GET /api/central/operacion/estado": {
+      json: {
+        repartidores: [{ id: 5, idUsuarioApp: null, primerNombre: "Rosa", primerApellido: "Daza", edad: null, vehiculo: { capacidad: 1 } }],
+        clientes: [{ id: 3, nombre: "Marta" }],
+        comercios: [],
+        cupones: [{ id: 2, codigo: "BIENVENIDA", minimo: null, usosMaximos: 10 }],
+        operaciones: { 41: { comercioId: 8, estadoPago: "pendiente" } },
+        reclamos: [{ id: 9, pedidoId: 41 }],
+        notificaciones: [],
+        bitacora: [{ id: 1, accion: "Repartidor creado", autor: "Jefa" }],
+      },
+    },
+    "POST /api/central/operacion/repartidores": (cuerpo) => ({ status: 201, json: { id: 6, ...cuerpo } }),
+    "PUT /api/central/operacion/pedidos/41/operacion": (cuerpo) => ({ json: { comercioId: null, ...cuerpo } }),
+    "DELETE /api/central/operacion/clientes/3": { status: 204 },
+  });
+  const s = servicioCentral.crearServicioCentral({ pedir, avisos });
+
+  const estado = await s.leerTodo();
+  assert.equal(estado.repartidores[0].id, "5");
+  assert.equal(estado.repartidores[0].edad, "");
+  assert.equal(estado.clientes[0].id, "3");
+  assert.equal(estado.cupones[0].minimo, "");
+  assert.equal(estado.operaciones["41"].comercioId, "8");
+  assert.equal(estado.reclamos[0].pedidoId, "41");
+  assert.equal(servicioCentral.nombreRepartidor(estado.repartidores[0]), "Rosa Daza");
+  assert.equal(servicioCentral.nombreRepartidor({}), "Repartidor sin nombre");
+
+  // Un repartidor sin datos es válido; los vacíos viajan como null y la capacidad por defecto es 1.
+  const nuevo = await s.guardarRepartidor({ edad: "", vehiculo: { capacidad: "" } });
+  assert.equal(nuevo.id, "6");
+  assert.equal(enviados.at(-1).cuerpo.edad, null);
+  assert.equal(enviados.at(-1).cuerpo.vehiculo.capacidad, 1);
+  assert.equal(avisos.avisos, 1);
   await assert.rejects(s.guardarRepartidor({ telefono: "12345" }), /Celular/);
   await assert.rejects(s.guardarRepartidor({ correo: "no-es-correo" }), /Correo/);
-  assert.deepEqual(servicioCentral.validarRepartidor({ edad: 12, cedula: "12a" }), { cedula: "Solo números, máximo 10 dígitos.", edad: "Entre 16 y 99 años." });
+  assert.deepEqual(servicioCentral.validarRepartidor({ edad: 12, cedula: "12a" }), {
+    cedula: "Solo números, máximo 10 dígitos.",
+    edad: "Entre 16 y 99 años.",
+  });
 
-  const estado = await s.leerTodo();
-  assert.ok(estado.repartidores.some((r) => r.id === completo.id));
-  assert.ok(estado.bitacora.some((b) => b.accion === "Repartidor creado" && b.detalle === "Rosa Daza"));
+  // Las fechas las pone el servidor: solo se envía qué cambió.
+  await s.actualizarOperacion("41", { verificado: { productos: true, direccion: true, pago: true }, confirmadoEn: Date.now() }, "Confirmado");
+  assert.deepEqual(enviados.at(-1).cuerpo, { accion: "Confirmado", verificado: { productos: true, direccion: true, pago: true }, confirmar: true });
+  await s.actualizarOperacion("41", { liquidado: true, liquidadoEn: 123, estadoPago: "pagado" });
+  assert.deepEqual(enviados.at(-1).cuerpo, { accion: "Pedido actualizado", estadoPago: "pagado", liquidar: true });
+
+  await s.eliminar("clientes", "3");
+  await assert.rejects(s.eliminar("repartidores", "5"), /no válida/);
+  await assert.rejects(s.eliminar("clientes", "x"), /recarga/);
+  await assert.rejects(s.crearReclamo({ descripcion: "" }), /Describe/);
 });
 
-test("central: cupones, reclamos y operación quedan registrados (y el uso del cupón se cuenta una vez)", async () => {
-  const s = servicioCentral.crearServicioCentral({ reloj: () => 1_700_000_000_000 });
-  await s.actualizarOperacion("p1", { cupon: "BIENVENIDA", descuento: 2000 });
-  await s.actualizarOperacion("p1", { cupon: "BIENVENIDA", estadoPago: "pagado" });
-  const estado = await s.leerTodo();
-  assert.equal(estado.cupones.find((c) => c.codigo === "BIENVENIDA").usos, 1);
-  assert.equal(estado.operaciones.p1.estadoPago, "pagado");
+test("central (servicio): los documentos se validan antes de subirlos", async () => {
+  const foto = new File([new Uint8Array([1])], "a.png", { type: "image/png" });
+  const pdf = new File([new Uint8Array([1])], "a.pdf", { type: "application/pdf" });
+  assert.equal(servicioCentral.errorDocumento("foto_perfil", foto), "");
+  assert.equal(servicioCentral.errorDocumento("doc_soat", pdf), "");
+  assert.match(servicioCentral.errorDocumento("doc_soat", foto), /PDF/);
+  assert.match(servicioCentral.errorDocumento("foto_placa", pdf), /JPG/);
+  assert.match(servicioCentral.errorDocumento("otro", pdf), /no válido/);
+  assert.match(servicioCentral.errorDocumento("foto_perfil", null), /Elige/);
 
-  const reclamo = await s.crearReclamo({ pedidoId: "p1", tipo: "retraso", descripcion: "Llegó una hora tarde" });
-  const resuelto = await s.actualizarReclamo(reclamo.id, { estado: "resuelto", nota: "Se ofreció cupón" });
-  assert.equal(resuelto.estado, "resuelto");
-  assert.ok(resuelto.resueltoEn);
-  assert.equal(resuelto.notas[0].texto, "Se ofreció cupón");
-  await assert.rejects(s.crearReclamo({ descripcion: "" }), /Describe/);
-  await assert.rejects(s.eliminar("repartidores", "x"), /no válida/);
+  const { pedir, enviados, avisos } = apiCentral({
+    "POST /api/central/operacion/repartidores/5/documentos": { status: 201, json: { campo: "doc_soat" } },
+  });
+  const s = servicioCentral.crearServicioCentral({ pedir, avisos });
+  await s.subirDocumento("5", "doc_soat", pdf);
+  const enviado = enviados.at(-1).cuerpo;
+  assert.ok(enviado instanceof FormData);
+  assert.equal(enviado.get("campo"), "doc_soat");
+  await assert.rejects(s.subirDocumento("5", "doc_soat", foto), /PDF/);
+  assert.equal(enviados.length, 1, "un archivo inválido no se envía");
 });

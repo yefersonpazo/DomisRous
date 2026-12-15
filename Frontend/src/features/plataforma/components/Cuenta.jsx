@@ -4,11 +4,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import Swal from "sweetalert2";
 import { CLAVE_ID_USUARIO } from "../../../hooks/useSessionUserId";
 import useInstalacionApp from "../../../hooks/useInstalacionApp";
 import { usePerfil } from "../../configuracion/context/PerfilContext";
-import { obtenerServicioPedidos } from "../../pedidos/servicios";
 import { MODOS } from "../constants/navegacion";
 import { useEsSuperAdministrador } from "../../administracion/hooks/useEsSuperAdministrador";
 
@@ -67,19 +65,6 @@ export default function Cuenta({ modo, esAdministrador, estadoDomiciliario, onNa
     }
   }
 
-  async function reiniciarDemostracion() {
-    const respuesta = await Swal.fire({
-      icon: "warning",
-      title: "¿Borrar los pedidos de demostración?",
-      text: "Se borran de este dispositivo todos los pedidos y entregas simulados. Tu cuenta no cambia.",
-      showCancelButton: true,
-      confirmButtonText: "Sí, borrar",
-      cancelButtonText: "Cancelar",
-      reverseButtons: true,
-    });
-    if (respuesta.isConfirmed) await obtenerServicioPedidos().reiniciar();
-  }
-
   return (
     <div className="vista cuenta">
       <section className="cuenta-perfil">
@@ -127,7 +112,6 @@ export default function Cuenta({ modo, esAdministrador, estadoDomiciliario, onNa
       <ul className="lista-opciones">
         <Opcion icono="bi-file-earmark-text" titulo="Términos y condiciones" href="/terminos" />
         <Opcion icono="bi-shield-lock" titulo="Política de privacidad" href="/privacidad" />
-        <Opcion icono="bi-arrow-counterclockwise" titulo="Reiniciar datos de demostración" detalle="Borra los pedidos simulados de este dispositivo" onClick={reiniciarDemostracion} />
         <Opcion icono="bi-box-arrow-right" titulo="Cerrar sesión" onClick={cerrarSesion} peligro />
       </ul>
     </div>

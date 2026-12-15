@@ -14,7 +14,7 @@ const estadoEnServidor = () => ESTADOS.INACTIVO;
  * Los manejadores se leen en cada evento, así que pueden usar el estado más reciente
  * sin volver a suscribirse. Al desmontar se dan de baja y, si era el último componente,
  * la conexión se cierra.
- * @param {Partial<Record<"MensajeNuevo"|"MensajesLeidos"|"ViajeActualizado", (evento: object) => void>>} manejadores
+ * @param {Partial<Record<"MensajeNuevo"|"MensajesLeidos"|"ViajeActualizado"|"PedidoActualizado", (evento: object) => void>>} manejadores
  * @param {{alResincronizar?: () => void, activo?: boolean}} [opciones] `alResincronizar` se
  *   llama tras cada (re)conexión y ante un evento que no se entiende: hay que volver a
  *   consultar por HTTP.

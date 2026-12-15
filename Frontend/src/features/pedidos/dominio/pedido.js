@@ -1,5 +1,6 @@
 // Modelo del pedido: tipos de mandado, validación del borrador y aplicación de acciones.
-// Lógica pura; la capa de datos (simulada hoy, la API mañana) la usa para no duplicar reglas.
+// Lógica pura: validación del borrador (en el formulario) y reglas de estados. El servidor aplica
+// las mismas reglas (Backend/Services/Pedidos) y es quien decide; esto da respuesta inmediata en la UI.
 import { ACCIONES, ESTADOS, estadoTrasAccion, rolDeAccion } from "./estados.js";
 import { TAMANOS, calcularTarifa } from "./tarifa.js";
 
@@ -165,7 +166,7 @@ export function crearPedido(borrador, { id, numero, cliente, distanciaMetros, ah
     tarifa: calcularTarifa({ distanciaMetros, tamano: borrador.tamano, esCompra }),
     estado: ESTADOS.BUSCANDO,
     historial: [{ estado: ESTADOS.BUSCANDO, fecha: ahora }],
-    cliente: { id: String(cliente.id), nombre: texto(cliente.nombre) || "Cliente", simulado: Boolean(cliente.simulado) },
+    cliente: { id: String(cliente.id), nombre: texto(cliente.nombre) || "Cliente" },
     domiciliario: null,
     calificacion: null,
     motivoCancelacion: null,
@@ -178,7 +179,7 @@ export function crearPedido(borrador, { id, numero, cliente, distanciaMetros, ah
  * Aplica una acción y devuelve el pedido nuevo (no modifica el original).
  * @param {object} pedido Pedido actual.
  * @param {string} accion Una de ACCIONES.
- * @param {{actor: {id: string, nombre?: string, vehiculo?: string, simulado?: boolean}, ahora: number, motivo?: string,
+ * @param {{actor: {id: string, nombre?: string, vehiculo?: string}, ahora: number, motivo?: string,
  *   porCentral?: boolean}} datos `porCentral`: la central de domicilios actúa en nombre de cualquiera de las
  *   partes (asigna repartidor, marca recogidas y entregas que le reportan, cancela incluso en camino).
  *   Con ACEPTAR, `actor` es el repartidor asignado.
@@ -217,7 +218,6 @@ export function aplicarAccion(pedido, accion, { actor, ahora, motivo, porCentral
       nombre: texto(actor.nombre) || "Domiciliario",
       vehiculo: texto(actor.vehiculo) || "Moto",
       calificacion: Number.isFinite(actor.calificacion) ? actor.calificacion : null,
-      simulado: Boolean(actor.simulado),
       ...(porCentral && actor.telefono ? { telefono: String(actor.telefono) } : {}),
     };
   }

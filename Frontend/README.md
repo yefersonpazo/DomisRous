@@ -41,12 +41,13 @@ Frontend/
 
 ### Datos de pedidos
 
-El backend aún no tiene pedidos. Mientras tanto,
-`src/features/pedidos/servicios/servicioPedidos.js` los guarda en
-`localStorage` y simula clientes y domiciliarios; la interfaz lo indica como
-«Modo demostración». Las vistas solo usan el contrato asíncrono del servicio,
-así que conectarlo a la API es cambiar la implementación en
-`servicios/index.js`.
+Los pedidos y los datos de la central se guardan en la base de datos a través
+de la API. El navegador llama a las rutas de Next.js `/api/pedidos/*` (cliente
+y domiciliario) y `/api/central/operacion/*` (central de domicilios); estas
+solo dejan pasar las rutas de su lista blanca (`src/lib/proxyListaBlanca.ts`)
+y ponen el id del usuario o del administrador a partir de la sesión, nunca
+del navegador. Los cambios llegan por tiempo real (evento `PedidoActualizado`)
+y, como respaldo, con una consulta periódica mientras la pestaña está visible.
 
 Para ver el modo **Repartir** hace falta un registro de domiciliario aprobado
 por un administrador (eso sí usa la API real `/api/vehiculo`).

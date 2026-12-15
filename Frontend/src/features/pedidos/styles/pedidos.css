@@ -378,31 +378,6 @@
   margin-top: 0;
 }
 
-.aviso-demo {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  margin: 16px 0 0;
-  padding: 12px 14px;
-  border-radius: var(--radius-md);
-  background: var(--surface-muted);
-  border: 1px solid var(--border);
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.aviso-demo strong {
-  color: var(--foreground);
-}
-
-.aviso-demo-mini {
-  display: flex;
-  gap: 6px;
-  margin-top: 12px;
-  color: var(--muted);
-  font-size: 12px;
-}
-
 /* ───────── Mapa ───────── */
 .mapa-pedido {
   width: 100%;

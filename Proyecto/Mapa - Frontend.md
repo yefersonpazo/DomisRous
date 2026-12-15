@@ -19,11 +19,17 @@ La interfaz es la de una plataforma de domicilios punto a punto: el cliente pide
 - Configuración, calificaciones y reportes: `src/features/configuracion`, `src/features/calificaciones` y `src/features/reportes`.
 - Textos legales: `src/features/legal`. Son borradores que debe revisar un abogado.
 
-## Datos de pedidos: simulados por ahora
+## Datos de pedidos y de la central
 
-El backend todavía no tiene el modelo de pedidos (fases 1 a 3). Hasta entonces, `src/features/pedidos/servicios/servicioPedidos.js` guarda los pedidos en `localStorage` (`domisrous:pedidos:v1`) y simula clientes y domiciliarios. La interfaz lo indica como «Modo demostración».
+Los pedidos y todo lo de la central (repartidores y sus documentos, clientes, comercios, cupones, pagos, reclamos, notificaciones y bitácora) viven en la base de datos.
 
-Las pantallas solo usan el contrato asíncrono del servicio: `crear`, `cancelar`, `aceptar`, `recoger`, `entregar`, `suscribir` y los demás métodos. Cuando exista la API, se reemplaza la implementación en `servicios/index.js` sin tocar las vistas.
+- `src/features/pedidos/servicios/servicioPedidos.js` llama a `/api/pedidos/*` (cliente y domiciliario) y a `/api/central/operacion/pedidos*` (central).
+- `src/features/central/servicios/servicioCentral.js` llama a `/api/central/operacion/*`.
+- Las rutas de Next.js (`app/api/pedidos/[[...ruta]]` y `app/api/central/operacion/[...ruta]`) usan `src/lib/proxyListaBlanca.ts`: solo reenvían las rutas declaradas y ponen `idUsuario` o `idAdmin` desde la sesión. Las de la central exigen además la central abierta (`contextoCentral`).
+- Los documentos de los repartidores se suben como multipart al bucket privado; se ven con URL firmadas de 1 hora.
+- `src/features/pedidos/servicios/api.js` avisa de cambios con el evento de tiempo real `PedidoActualizado` y una consulta periódica de respaldo.
+
+Las reglas de `dominio/` (validación del borrador, tarifa, estados) dan respuesta inmediata en la interfaz; el servidor aplica las mismas reglas y es quien decide.
 
 ## Integraciones
 

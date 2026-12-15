@@ -6,8 +6,6 @@ import { useState } from "react";
 import { fechaConHoraDoce } from "../../../lib/formatoHora";
 import { claveBarrio } from "../../pedidos/dominio/geo";
 import { aCsv } from "../dominio/operacion";
-import { obtenerServicioCentral } from "../servicios";
-import { obtenerServicioPedidos } from "../../pedidos/servicios";
 import { Encabezado, Vacio, descargar } from "./Comunes";
 
 export default function BitacoraCentral({ ctx }) {
@@ -15,15 +13,9 @@ export default function BitacoraCentral({ ctx }) {
   const buscado = claveBarrio(busqueda);
   const entradas = [...ctx.central.bitacora].reverse().filter((b) => !buscado || claveBarrio(`${b.accion} ${b.detalle}`).includes(buscado));
 
-  async function reiniciar() {
-    if (!window.confirm("¿Borrar todos los datos de demostración de la central y de los pedidos en este equipo? No afecta cuentas ni domiciliarios de la app.")) return;
-    await obtenerServicioCentral().reiniciar();
-    await obtenerServicioPedidos().reiniciar();
-  }
-
   return (
     <section>
-      <Encabezado icono="bi-journal-text" titulo="Bitácora" descripcion="Registro de las acciones de la central en este equipo.">
+      <Encabezado icono="bi-journal-text" titulo="Bitácora" descripcion="Registro de las acciones de la central, de todos los super administradores.">
         <button
           type="button"
           className="btn btn-sm btn-outline-secondary"
@@ -33,6 +25,7 @@ export default function BitacoraCentral({ ctx }) {
               `bitacora-central-${new Date(ctx.ahora).toISOString().slice(0, 10)}.csv`,
               aCsv(entradas.map((b) => ({ ...b, fecha: fechaConHoraDoce(b.fecha) })), [
                 { clave: "fecha", titulo: "Fecha" },
+                { clave: "autor", titulo: "Autor" },
                 { clave: "accion", titulo: "Acción" },
                 { clave: "detalle", titulo: "Detalle" },
               ]),
@@ -49,19 +42,13 @@ export default function BitacoraCentral({ ctx }) {
         <ul className="list-group">
           {entradas.slice(0, 200).map((b) => (
             <li key={b.id} className="list-group-item small">
-              <span className="texto-secundario">{fechaConHoraDoce(b.fecha)}</span> · <strong>{b.accion}</strong>
+              <span className="texto-secundario">{fechaConHoraDoce(b.fecha)}</span>
+              {b.autor && <span className="texto-secundario"> · {b.autor}</span>} · <strong>{b.accion}</strong>
               {b.detalle && <span> · {b.detalle}</span>}
             </li>
           ))}
         </ul>
       )}
-      <div className="alert alert-light border small mt-4">
-        <strong>Datos de demostración.</strong> Mientras se construye la API de pedidos (fase 2), los pedidos, clientes, comercios, cupones,
-        pagos y reclamos de la central se guardan en este navegador.{" "}
-        <button type="button" className="btn btn-link btn-sm p-0 align-baseline text-danger" onClick={() => void reiniciar()}>
-          Reiniciar datos de demostración
-        </button>
-      </div>
     </section>
   );
 }

@@ -49,14 +49,14 @@ export default function PagosCentral({ ctx }) {
   }
 
   async function marcarPagado(p) {
-    await accion.ejecutar(() => servicio.actualizarOperacion(p.id, { estadoPago: "pagado", metodoPago: metodo(p), pagoActualizadoEn: Date.now() }, `Pago de ${p.codigo}: pagado`));
+    await accion.ejecutar(() => servicio.actualizarOperacion(p.id, { estadoPago: "pagado", metodoPago: metodo(p) }, `Pago de ${p.codigo}: pagado`));
   }
 
   async function liquidar(id, registro) {
     if (!window.confirm(`¿Registrar que ${registro.nombre} entregó ${pesos(registro.total)} en efectivo?`)) return;
     await accion.ejecutar(async () => {
       for (const p of registro.pedidos) {
-        await servicio.actualizarOperacion(p.id, { liquidado: true, liquidadoEn: Date.now(), estadoPago: "pagado", metodoPago: "efectivo" }, `Efectivo liquidado ${p.codigo}`);
+        await servicio.actualizarOperacion(p.id, { liquidado: true, estadoPago: "pagado", metodoPago: "efectivo" }, `Efectivo liquidado ${p.codigo}`);
       }
       await servicio.registrar("Liquidación de efectivo", `${registro.nombre}: ${pesos(registro.total)} (${registro.pedidos.length} pedidos)`);
     }, `Liquidación de ${registro.nombre} registrada.`);

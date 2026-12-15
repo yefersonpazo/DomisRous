@@ -6,7 +6,6 @@ import { useState } from "react";
 import { ESTADOS, estaActivo } from "../../pedidos/dominio/estados";
 import { coordenadaDeBarrio, interpolar, nombreBarrio } from "../../pedidos/dominio/geo";
 import { fechaDeEstado } from "../../pedidos/dominio/pedido";
-import { posicionDomiciliario } from "../../pedidos/dominio/simulacion";
 import { minutosEstimados } from "../../pedidos/dominio/tarifa";
 import { EstadoPedido } from "../../pedidos/components/PiezasPedido";
 import { alertasDePedido, minutosEntre, nivelDeAlertas } from "../dominio/operacion";
@@ -18,12 +17,10 @@ const MapaOperacion = dynamic(() => import("./MapaOperacion"), {
 });
 
 /**
- * Dónde va el repartidor. Los de demostración se mueven solos; para el resto, mientras no haya GPS
- * (fase 3), se estima según el tiempo que lleva en camino.
+ * Dónde va el repartidor. Mientras no haya GPS (fase 3), se estima según el tiempo que lleva en camino.
  */
 export function posicionRepartidor(pedido, ahora, a, b) {
   if (!pedido.domiciliario || !a || !b) return { coord: null, estimada: false };
-  if (pedido.domiciliario.simulado) return { coord: posicionDomiciliario(pedido, ahora, a, b), estimada: false };
   if (pedido.estado === ESTADOS.EN_CAMINO) {
     const desde = fechaDeEstado(pedido, ESTADOS.EN_CAMINO) ?? pedido.actualizadoEn;
     return { coord: interpolar(a, b, (ahora - desde) / (minutosEstimados(pedido.distanciaMetros) * 60_000)), estimada: true };

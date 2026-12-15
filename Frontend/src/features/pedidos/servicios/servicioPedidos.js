@@ -1,88 +1,108 @@
-// Capa de datos de los pedidos. HOY ES SIMULADA: guarda todo en el navegador (localStorage).
-// Su contrato (métodos asíncronos y `suscribir`) es el que tendrá el cliente de la API real en
-// la fase 2: las pantallas no saben de dónde salen los datos, así que basta con cambiar este
-// archivo por uno que llame a /api/pedidos.
-import { ACCIONES, ESTADOS, estaActivo } from "../dominio/estados.js";
-import { aplicarAccion, calificarPedido, crearPedido, validarBorrador } from "../dominio/pedido.js";
+// Capa de datos de los pedidos: llama a la API (rutas /api/pedidos de Next.js, que a su vez
+// llaman al backend con el usuario de la sesión). Los datos viven en la base de datos.
+// Las pantallas no saben de dónde salen: usan los mismos métodos asíncronos y `suscribir`.
+//
+// La identidad nunca sale del navegador: los parámetros `idCliente`/`idDomiciliario` se conservan
+// en la firma por compatibilidad con las vistas, pero el servidor usa siempre el de la sesión.
 import { coordenadaDeBarrio, metrosEntre } from "../dominio/geo.js";
 import { distanciaPorCalles } from "../dominio/tarifa.js";
-import { DISPONIBLES_OBJETIVO, avanzarSimulacion, generarPedidoSimulado } from "../dominio/simulacion.js";
+import { crearAvisosCambios, pedirJson } from "./api.js";
 
-export const CLAVE_ALMACEN = "domisrous:pedidos:v1";
-/** Distancia supuesta cuando un barrio no tiene coordenadas en el catálogo. */
+/** Distancia supuesta cuando un barrio no tiene coordenadas en el catálogo (igual que el servidor). */
 export const DISTANCIA_POR_DEFECTO = 3000;
-const MAX_PEDIDOS_GUARDADOS = 120;
 
-function estadoInicial() {
-  return { version: 1, numero: 1000, pedidos: [], conectados: {} };
-}
+const texto = (valor) => (typeof valor === "string" ? valor : "");
+const punto = (p) => ({
+  barrio: texto(p?.barrio),
+  direccion: texto(p?.direccion),
+  referencia: texto(p?.referencia),
+  contacto: texto(p?.contacto),
+  telefono: texto(p?.telefono),
+});
 
-function leerEstado(almacenamiento) {
-  try {
-    const crudo = almacenamiento?.getItem(CLAVE_ALMACEN);
-    const datos = crudo ? JSON.parse(crudo) : null;
-    if (datos?.version === 1 && Array.isArray(datos.pedidos)) {
-      return { ...estadoInicial(), ...datos, conectados: datos.conectados ?? {} };
-    }
-  } catch {
-    // Datos dañados o almacenamiento bloqueado: se empieza de cero.
+/**
+ * Convierte el pedido de la API a la forma que usan las vistas.
+ * @param {object} p Pedido de la API.
+ * @param {"app"|"central"} [contexto] En la central los ids distinguen repartidores del equipo
+ *   (su id) de cuentas de la app («u-ID»), y clientes de la agenda de los de la app.
+ */
+export function normalizarPedido(p, contexto = "app") {
+  if (!p) return null;
+  const central = contexto === "central";
+  const idCliente = p.cliente?.idUsuario ?? null;
+  const idClienteCentral = p.cliente?.idClienteCentral ?? null;
+  const d = p.domiciliario;
+  let idDomiciliario = "";
+  if (d) {
+    if (central) idDomiciliario = d.idRepartidor ? String(d.idRepartidor) : d.idUsuario ? `u-${d.idUsuario}` : "";
+    else idDomiciliario = d.idUsuario ? String(d.idUsuario) : "";
   }
-  return estadoInicial();
+  return {
+    id: String(p.id),
+    codigo: p.codigo,
+    tipo: p.tipo,
+    descripcion: p.descripcion,
+    tamano: p.tamano,
+    compra: p.compra ? { valorEstimado: Number(p.compra.valorEstimado) } : null,
+    recogida: punto(p.recogida),
+    entrega: punto(p.entrega),
+    notas: texto(p.notas),
+    pago: p.pago,
+    distanciaMetros: Number(p.distanciaMetros) || 0,
+    tarifa: { envio: p.tarifa?.envio ?? 0, recargoCompra: p.tarifa?.recargoCompra ?? 0, total: p.tarifa?.total ?? 0 },
+    estado: p.estado,
+    historial: (p.historial ?? []).map((h) => ({ estado: h.estado, fecha: h.fecha, ...(h.porCentral ? { por: "central" } : {}) })),
+    cliente: {
+      id: central
+        ? idClienteCentral
+          ? String(idClienteCentral)
+          : idCliente
+            ? `u-${idCliente}`
+            : `tel-${p.entrega?.telefono ?? ""}`
+        : idCliente
+          ? String(idCliente)
+          : "",
+      nombre: p.cliente?.nombre || "Cliente",
+    },
+    domiciliario: d
+      ? {
+          id: idDomiciliario,
+          nombre: d.nombre,
+          vehiculo: d.vehiculo,
+          calificacion: Number.isFinite(d.calificacion) ? d.calificacion : null,
+          ...(central && d.telefono ? { telefono: d.telefono } : {}),
+          ...(central ? { idUsuario: d.idUsuario ?? null, idRepartidor: d.idRepartidor ?? null } : {}),
+        }
+      : null,
+    calificacion: p.calificacion ? { estrellas: p.calificacion.estrellas, comentario: p.calificacion.comentario ?? "", fecha: p.calificacion.fecha } : null,
+    motivoCancelacion: p.motivoCancelacion ?? null,
+    origen: p.origen,
+    canal: p.canal,
+    creadoEn: p.creadoEn,
+    actualizadoEn: p.actualizadoEn,
+  };
 }
 
-const masReciente = (a, b) => b.creadoEn - a.creadoEn;
+/** Id numérico para la URL (los de la vista son texto). */
+function idUrl(id) {
+  const limpio = String(id ?? "");
+  if (!/^\d{1,18}$/.test(limpio)) throw new Error("No encontramos ese pedido.");
+  return limpio;
+}
 
 /**
  * Crea el servicio de pedidos.
  * @param {object} opciones
- * @param {Storage} [opciones.almacenamiento] Dónde persistir (localStorage en el navegador).
- * @param {() => number} [opciones.reloj] Hora actual en ms.
- * @param {() => number} [opciones.aleatorio] Fuente de azar.
+ * @param {typeof fetch} [opciones.pedir] fetch del navegador.
  * @param {() => Promise<Record<string, [number, number]>>} [opciones.cargarCatalogo] Barrios y coordenadas.
- * @param {EventTarget} [opciones.ventana] Para enterarse de cambios hechos en otra pestaña.
+ * @param {ReturnType<typeof crearAvisosCambios>} [opciones.avisos] Avisos de cambios.
  */
 export function crearServicioPedidos({
-  almacenamiento = null,
-  reloj = Date.now,
-  aleatorio = Math.random,
+  pedir = (...argumentos) => globalThis.fetch(...argumentos),
   cargarCatalogo = async () => ({}),
-  ventana = null,
+  avisos = crearAvisosCambios(),
 } = {}) {
-  let memoria = estadoInicial();
-  const oyentes = new Set();
   let catalogoPromesa = null;
-
-  const leer = () => (almacenamiento ? leerEstado(almacenamiento) : memoria);
-  const avisar = () => oyentes.forEach((oyente) => oyente());
-
-  function guardar(estado) {
-    // Se conservan todos los activos y los cerrados más recientes.
-    const activos = estado.pedidos.filter((p) => estaActivo(p.estado));
-    const cerrados = estado.pedidos.filter((p) => !estaActivo(p.estado)).sort(masReciente);
-    const pedidos = [...activos, ...cerrados.slice(0, Math.max(0, MAX_PEDIDOS_GUARDADOS - activos.length))];
-    const final = { ...estado, pedidos };
-    if (almacenamiento) {
-      try {
-        almacenamiento.setItem(CLAVE_ALMACEN, JSON.stringify(final));
-      } catch {
-        memoria = final;
-      }
-    } else {
-      memoria = final;
-    }
-    avisar();
-  }
-
-  /** Lee, aplica `cambio` a un pedido y guarda. Devuelve el pedido actualizado. */
-  function modificar(id, cambio) {
-    const estado = leer();
-    const indice = estado.pedidos.findIndex((p) => p.id === id);
-    if (indice < 0) throw new Error("No encontramos ese pedido. Puede que ya no esté disponible.");
-    const actualizado = cambio(estado.pedidos[indice], estado);
-    estado.pedidos[indice] = actualizado;
-    guardar(estado);
-    return actualizado;
-  }
 
   function catalogo() {
     catalogoPromesa ??= cargarCatalogo().catch(() => {
@@ -92,265 +112,117 @@ export function crearServicioPedidos({
     return catalogoPromesa;
   }
 
-  /** Distancia por calles entre dos barrios, en metros. */
+  const leer = (ruta) => pedirJson(pedir, `/api/pedidos${ruta}`);
+  const lista = async (ruta, contexto = "app") => ((await leer(ruta)) ?? []).map((p) => normalizarPedido(p, contexto));
+
+  /** Cambia algo, avisa a las vistas y devuelve el pedido actualizado. */
+  async function cambiar(ruta, cuerpo = {}, { metodo = "POST", contexto = "app", base = "/api/pedidos" } = {}) {
+    const datos = await pedirJson(pedir, `${base}${ruta}`, { metodo, cuerpo });
+    avisos.avisar();
+    return datos && typeof datos === "object" && "id" in datos ? normalizarPedido(datos, contexto) : datos;
+  }
+
+  /** Distancia por calles entre dos barrios, en metros (la tarifa definitiva la calcula el servidor). */
   async function estimarDistancia(barrioRecogida, barrioEntrega) {
     const barrios = await catalogo();
     const a = coordenadaDeBarrio(barrioRecogida, barrios);
     const b = coordenadaDeBarrio(barrioEntrega, barrios);
     if (!a || !b) return DISTANCIA_POR_DEFECTO;
-    // Dentro del mismo barrio el trayecto igual cuesta algo.
     return Math.max(600, distanciaPorCalles(metrosEntre(a, b)));
   }
-
-  const activoDe = (estado, idDomiciliario) =>
-    estado.pedidos.find((p) => p.domiciliario?.id === idDomiciliario && estaActivo(p.estado)) ?? null;
-
-  ventana?.addEventListener?.("storage", (evento) => {
-    if (evento.key === CLAVE_ALMACEN) avisar();
-  });
 
   return {
     /** Barrios con coordenadas `{ "NOMBRE": [lat, lng] }`. */
     catalogoBarrios: catalogo,
 
-    /** Recibe un aviso cada vez que cambian los datos. Devuelve la función para dejar de oír. */
-    suscribir(oyente) {
-      oyentes.add(oyente);
-      return () => oyentes.delete(oyente);
-    },
+    /** Recibe un aviso cada vez que los datos pueden haber cambiado. Devuelve la función para dejar de oír. */
+    suscribir: (oyente) => avisos.suscribir(oyente),
 
     // ───────── Cliente ─────────
 
-    async misPedidos(idCliente) {
-      const id = String(idCliente);
-      return leer().pedidos.filter((p) => p.cliente.id === id).sort(masReciente);
-    },
+    misPedidos: async () => lista("/mios"),
 
     async pedido(idPedido) {
-      return leer().pedidos.find((p) => p.id === idPedido) ?? null;
+      try {
+        return normalizarPedido(await leer(`/${idUrl(idPedido)}`));
+      } catch (error) {
+        if (error.estado === 404) return null;
+        throw error;
+      }
     },
 
-    /** Distancia por calles entre dos barrios, en metros. */
     estimarDistancia,
 
-    async crear(borrador, cliente) {
-      const barrios = await catalogo();
-      const validos = Object.keys(barrios).length > 0 ? new Set(Object.keys(barrios)) : undefined;
-      const errores = validarBorrador(borrador, { barriosValidos: validos });
-      if (Object.keys(errores).length > 0) throw new Error(Object.values(errores)[0]);
+    crear: async (borrador) => cambiar("", { borrador }),
 
-      const distanciaMetros = await estimarDistancia(borrador.recogida.barrio, borrador.entrega.barrio);
-      const estado = leer();
-      const abiertos = estado.pedidos.filter((p) => p.cliente.id === String(cliente.id) && estaActivo(p.estado));
-      if (abiertos.length >= 3) throw new Error("Tienes 3 pedidos en curso. Espera a que se entregue alguno.");
+    cancelar: async (idPedido, _idCliente, motivo = "") => cambiar(`/${idUrl(idPedido)}/cancelar`, { motivo }),
 
-      estado.numero += 1;
-      const pedido = crearPedido(borrador, {
-        id: `p-${reloj().toString(36)}-${Math.floor(aleatorio() * 1e6).toString(36)}`,
-        numero: estado.numero,
-        cliente,
-        distanciaMetros,
-        ahora: reloj(),
-      });
-      estado.pedidos.push(pedido);
-      guardar(estado);
-      return pedido;
-    },
-
-    async cancelar(idPedido, idCliente, motivo = "") {
-      return modificar(idPedido, (p) =>
-        aplicarAccion(p, ACCIONES.CANCELAR, { actor: { id: String(idCliente) }, ahora: reloj(), motivo }),
-      );
-    },
-
-    async calificar(idPedido, idCliente, { estrellas, comentario }) {
-      return modificar(idPedido, (p) =>
-        calificarPedido(p, { idCliente: String(idCliente), estrellas, comentario, ahora: reloj() }),
-      );
-    },
+    calificar: async (idPedido, _idCliente, { estrellas, comentario }) =>
+      cambiar(`/${idUrl(idPedido)}/calificar`, { estrellas, comentario }),
 
     // ───────── Domiciliario ─────────
 
-    async disponibles(idDomiciliario) {
-      const id = String(idDomiciliario);
-      return leer()
-        .pedidos.filter((p) => p.estado === ESTADOS.BUSCANDO && p.cliente.id !== id)
-        .sort(masReciente);
+    disponibles: async () => lista("/disponibles"),
+
+    async entregaActiva() {
+      const datos = await leer("/activa");
+      return normalizarPedido(datos?.pedido ?? null);
     },
 
-    async entregaActiva(idDomiciliario) {
-      return activoDe(leer(), String(idDomiciliario));
+    entregasDe: async () => lista("/entregas"),
+
+    aceptar: async (idPedido) => cambiar(`/${idUrl(idPedido)}/aceptar`),
+    recoger: async (idPedido) => cambiar(`/${idUrl(idPedido)}/recoger`),
+    entregar: async (idPedido) => cambiar(`/${idUrl(idPedido)}/entregar`),
+    liberar: async (idPedido) => cambiar(`/${idUrl(idPedido)}/liberar`),
+
+    async conectado() {
+      return Boolean((await leer("/disponibilidad"))?.conectado);
     },
 
-    async entregasDe(idDomiciliario) {
-      const id = String(idDomiciliario);
-      return leer()
-        .pedidos.filter((p) => p.domiciliario?.id === id && p.estado === ESTADOS.ENTREGADO)
-        .sort((a, b) => b.actualizadoEn - a.actualizadoEn);
-    },
-
-    async aceptar(idPedido, domiciliario) {
-      const id = String(domiciliario.id);
-      if (activoDe(leer(), id)) throw new Error("Termina tu entrega actual antes de aceptar otra.");
-      return modificar(idPedido, (p) => {
-        // Un pedido aceptado ya no caduca.
-        const sinCaducidad = { ...p };
-        delete sinCaducidad.expiraEn;
-        return aplicarAccion(sinCaducidad, ACCIONES.ACEPTAR, { actor: { ...domiciliario, id }, ahora: reloj() });
-      });
-    },
-
-    async recoger(idPedido, idDomiciliario) {
-      return modificar(idPedido, (p) =>
-        aplicarAccion(p, ACCIONES.RECOGER, { actor: { id: String(idDomiciliario) }, ahora: reloj() }),
-      );
-    },
-
-    async entregar(idPedido, idDomiciliario) {
-      return modificar(idPedido, (p) =>
-        aplicarAccion(p, ACCIONES.ENTREGAR, { actor: { id: String(idDomiciliario) }, ahora: reloj() }),
-      );
-    },
-
-    async liberar(idPedido, idDomiciliario) {
-      return modificar(idPedido, (p) => {
-        const liberado = aplicarAccion(p, ACCIONES.LIBERAR, { actor: { id: String(idDomiciliario) }, ahora: reloj() });
-        // Vuelve a la lista un rato; si es de un cliente simulado, luego lo toma otro.
-        return p.cliente.simulado ? { ...liberado, expiraEn: reloj() + 120_000 } : liberado;
-      });
-    },
-
-    async conectado(idDomiciliario) {
-      return leer().conectados[String(idDomiciliario)] === true;
-    },
-
-    async cambiarConectado(idDomiciliario, valor) {
-      const estado = leer();
-      estado.conectados = { ...estado.conectados, [String(idDomiciliario)]: Boolean(valor) };
-      guardar(estado);
-      return Boolean(valor);
+    async cambiarConectado(_idDomiciliario, valor) {
+      const datos = await cambiar("/disponibilidad", { conectado: Boolean(valor) }, { metodo: "PUT" });
+      return Boolean(datos?.conectado);
     },
 
     // ───────── Central de domicilios ─────────
-    // Solo las usa la consola /central, que el servidor protege (ver src/lib/central). Con la API
-    // real (fase 2) serán rutas que vuelven a comprobar que quien llama es super administrador.
+    // Rutas /api/central/operacion/*: exigen la central abierta (super administrador verificado)
+    // y el backend vuelve a comprobar que sea administrador.
 
-    /** Todos los pedidos, del más reciente al más antiguo. */
+    /** Todos los pedidos abiertos y de los últimos días, del más reciente al más antiguo. */
     async todos() {
-      return [...leer().pedidos].sort(masReciente);
+      const datos = await pedirJson(pedir, "/api/central/operacion/pedidos");
+      return (datos ?? []).map((p) => normalizarPedido(p, "central"));
     },
 
     /**
-     * Pedido registrado por la central (llamada, WhatsApp…). No tiene el límite de 3 en curso del
-     * cliente y no lo asigna la simulación: lo asigna la central.
-     * @param {object} borrador Ver borradorVacio.
-     * @param {{id: string, nombre: string}} cliente
-     * @param {{canal?: string}} [extras]
+     * Registra un pedido que llegó por llamada, WhatsApp o la web, con sus datos de operación.
+     * El servidor calcula la tarifa y el descuento del cupón.
      */
-    async crearComoCentral(borrador, cliente, { canal = "telefono" } = {}) {
-      const barrios = await catalogo();
-      const validos = Object.keys(barrios).length > 0 ? new Set(Object.keys(barrios)) : undefined;
-      const errores = validarBorrador(borrador, { barriosValidos: validos });
-      if (Object.keys(errores).length > 0) throw new Error(Object.values(errores)[0]);
-      const distanciaMetros = await estimarDistancia(borrador.recogida.barrio, borrador.entrega.barrio);
-      const estado = leer();
-      estado.numero += 1;
-      const pedido = {
-        ...crearPedido(borrador, {
-          id: `c-${reloj().toString(36)}-${Math.floor(aleatorio() * 1e6).toString(36)}`,
-          numero: estado.numero,
-          cliente,
-          distanciaMetros,
-          ahora: reloj(),
-        }),
-        origen: "central",
-        canal,
-      };
-      estado.pedidos.push(pedido);
-      guardar(estado);
-      return pedido;
-    },
+    registrarComoCentral: async (datos) =>
+      cambiar("/pedidos", datos, { base: "/api/central/operacion", contexto: "central" }),
 
     /**
-     * Asigna (o reasigna) un repartidor. Si el pedido ya tenía otro, primero se libera.
+     * Asigna (o reasigna) un repartidor del equipo de la central.
      * @param {string} idPedido
-     * @param {{id: string, nombre: string, vehiculo?: string, telefono?: string, calificacion?: number, simulado?: boolean}} repartidor
+     * @param {{id: string}} repartidor
      */
-    async asignarComoCentral(idPedido, repartidor) {
-      const id = String(repartidor.id);
-      return modificar(idPedido, (p) => {
-        const ahora = reloj();
-        let actual = { ...p };
-        delete actual.expiraEn;
-        if (actual.estado === ESTADOS.ASIGNADO) {
-          if (actual.domiciliario?.id === id) throw new Error("Ese repartidor ya tiene este pedido.");
-          actual = aplicarAccion(actual, ACCIONES.LIBERAR, { actor: actual.domiciliario, ahora, porCentral: true });
-        }
-        return aplicarAccion(actual, ACCIONES.ACEPTAR, { actor: { ...repartidor, id }, ahora, porCentral: true });
-      });
-    },
+    asignarComoCentral: async (idPedido, repartidor) =>
+      cambiar(`/pedidos/${idUrl(idPedido)}/asignar`, { idRepartidor: Number(idUrl(repartidor?.id)) }, {
+        base: "/api/central/operacion",
+        contexto: "central",
+      }),
 
     /**
-     * Recogida, entrega, liberación o cancelación en nombre de las partes (lo que el repartidor
-     * o el cliente le reportan a la central).
+     * Recogida, entrega, liberación o cancelación en nombre de las partes.
      * @param {string} idPedido
      * @param {"recoger"|"entregar"|"liberar"|"cancelar"} accion
      * @param {string} [motivo] Para cancelar.
      */
-    async accionComoCentral(idPedido, accion, motivo = "") {
-      if (![ACCIONES.RECOGER, ACCIONES.ENTREGAR, ACCIONES.LIBERAR, ACCIONES.CANCELAR].includes(accion)) {
-        throw new Error("Acción no permitida.");
-      }
-      return modificar(idPedido, (p) =>
-        aplicarAccion(p, accion, { actor: p.domiciliario ?? { id: "central" }, ahora: reloj(), motivo, porCentral: true }),
-      );
-    },
+    accionComoCentral: async (idPedido, accion, motivo = "") =>
+      cambiar(`/pedidos/${idUrl(idPedido)}/accion`, { accion, motivo }, { base: "/api/central/operacion", contexto: "central" }),
 
-    // ───────── Simulación ─────────
-
-    /**
-     * Hace avanzar el mundo simulado: domiciliarios que llegan y pedidos nuevos que aparecen.
-     * Lo llama un temporizador de la interfaz; no hace nada si no hay cambios.
-     * @returns {Promise<boolean>} true si algo cambió.
-     */
-    async simular() {
-      // Primero lo asíncrono: entre leer y guardar no puede haber esperas, o se pisarían
-      // los cambios que el usuario haga mientras tanto.
-      const barrios = await catalogo();
-      const ahora = reloj();
-      const estado = leer();
-      let cambio = false;
-
-      const pedidos = [];
-      for (const pedido of estado.pedidos) {
-        const siguiente = avanzarSimulacion(pedido, ahora, aleatorio);
-        if (siguiente !== pedido) cambio = true;
-        if (siguiente) pedidos.push(siguiente);
-      }
-      estado.pedidos = pedidos;
-
-      const esperando = pedidos.filter((p) => p.estado === ESTADOS.BUSCANDO && p.cliente.simulado).length;
-      for (let i = esperando; i < DISPONIBLES_OBJETIVO; i++) {
-        estado.numero += 1;
-        const nuevo = generarPedidoSimulado({
-          id: `s-${ahora.toString(36)}-${i}-${Math.floor(aleatorio() * 1e6).toString(36)}`,
-          numero: estado.numero,
-          ahora,
-          aleatorio,
-          catalogo: barrios,
-        });
-        if (!nuevo) break;
-        estado.pedidos.push(nuevo);
-        cambio = true;
-      }
-
-      if (cambio) guardar(estado);
-      return cambio;
-    },
-
-    /** Borra todos los datos simulados (Configuración > Datos de demostración). */
-    async reiniciar() {
-      guardar(estadoInicial());
-    },
+    /** Para que otras capas (la central) avisen de cambios. */
+    avisar: () => avisos.avisar(),
   };
 }

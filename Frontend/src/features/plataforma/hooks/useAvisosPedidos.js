@@ -51,8 +51,10 @@ export function useAvisosPedidos(idUsuario, { silenciar } = {}) {
       }
     }
 
-    void revisar();
-    const quitar = servicio.suscribir(() => void revisar());
+    // Sin conexión no se avisa; se vuelve a intentar con el siguiente aviso de cambios.
+    const intentar = () => void revisar().catch(() => {});
+    intentar();
+    const quitar = servicio.suscribir(intentar);
     return () => {
       vigente = false;
       quitar();

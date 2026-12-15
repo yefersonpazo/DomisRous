@@ -76,6 +76,8 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddHttpClient<IAlmacenArchivos, SupabaseAlmacenArchivos>();
 builder.Services.AddScoped<VehiculoRegistroService>();
 builder.Services.AddSingleton<LimitadorIntentos>();
+// Pedidos de domicilio y central: lógica común (transiciones, historial, avisos en tiempo real).
+builder.Services.AddScoped<Backend.Services.Pedidos.ServicioPedidos>();
 
 // Tiempo real (SignalR). El navegador conecta al Hub directamente con un ticket de un
 // solo uso que pide el servidor de Next.js tras verificar la sesión. Ver README_TIEMPO_REAL.md.

@@ -9,6 +9,7 @@ export const EVENTOS = Object.freeze({
   MENSAJE_NUEVO: "MensajeNuevo",
   MENSAJES_LEIDOS: "MensajesLeidos",
   VIAJE_ACTUALIZADO: "ViajeActualizado",
+  PEDIDO_ACTUALIZADO: "PedidoActualizado",
 });
 
 export const NOMBRES_EVENTOS = Object.freeze(Object.values(EVENTOS));
@@ -67,6 +68,13 @@ export function normalizarEvento(nombre, datos) {
       // idActor (quien hizo el cambio) es opcional: un servidor anterior no lo envía.
       if (idActor !== undefined && idActor !== null && !esId(idActor)) return null;
       return { version: VERSION_EVENTOS, motivo, idViaje, idActor: idActor ?? null };
+    }
+    case EVENTOS.PEDIDO_ACTUALIZADO: {
+      // Solo dice qué pedido cambió: quien lo recibe vuelve a consultar por HTTP.
+      const { motivo, idPedido, idActor } = datos;
+      if (!esTexto(motivo, 40) || !motivo || !esId(idPedido)) return null;
+      if (idActor !== undefined && idActor !== null && !esId(idActor)) return null;
+      return { version: VERSION_EVENTOS, motivo, idPedido, idActor: idActor ?? null };
     }
     default:
       return null;

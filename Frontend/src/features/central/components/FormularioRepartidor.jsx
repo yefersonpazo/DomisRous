@@ -1,24 +1,24 @@
 "use client";
 
 // Alta o edición manual de un repartidor desde la central. Tiene los mismos datos que el registro
-// de la app (persona, vehículo y documentos), pero aquí todos son opcionales.
-import { useMemo, useState } from "react";
+// de la app (persona, vehículo y documentos), pero aquí todos son opcionales. Los documentos se
+// guardan en el bucket privado y se ven con enlaces temporales.
+import { useEffect, useMemo, useState } from "react";
 import SelectorBarrio from "../../pedidos/components/SelectorBarrio";
 import { DISPONIBILIDAD } from "../dominio/operacion";
-import { validarRepartidor } from "../servicios/servicioCentral";
+import { DOCUMENTOS_REPARTIDOR, TIPOS_FOTO, errorDocumento, validarRepartidor } from "../servicios/servicioCentral";
 import { obtenerServicioCentral } from "../servicios";
 import { useAccionCentral } from "../hooks/useDatosCentral";
 import { Avisos, Modal } from "./Comunes";
 
-const DOCUMENTOS = [
-  { campo: "foto_perfil", etiqueta: "Foto de perfil", accept: "image/*", tipos: null },
-  { campo: "foto_frontal", etiqueta: "Foto frontal del vehículo", accept: "image/*", tipos: null },
-  { campo: "foto_lateral", etiqueta: "Foto lateral del vehículo", accept: "image/*", tipos: null },
-  { campo: "foto_placa", etiqueta: "Foto de la placa", accept: "image/*", tipos: ["Automovil", "Moto"] },
-  { campo: "foto_licencia", etiqueta: "Licencia de conducción", accept: "image/*", tipos: ["Automovil", "Moto"] },
-  { campo: "doc_soat", etiqueta: "SOAT (PDF)", accept: "application/pdf", tipos: ["Automovil", "Moto"] },
-  { campo: "doc_tecnomecanica", etiqueta: "Revisión técnico-mecánica (PDF)", accept: "application/pdf", tipos: ["Automovil", "Moto"] },
-];
+/** Copia de `objeto` sin la clave `campo`. */
+function sinCampo(objeto, campo) {
+  const copia = { ...objeto };
+  delete copia[campo];
+  return copia;
+}
+
+const aceptaDe = (campo) => (campo.startsWith("doc_") ? "application/pdf" : TIPOS_FOTO.join(","));
 
 export function repartidorVacio() {
   return {
@@ -50,20 +50,61 @@ export default function FormularioRepartidor({ inicial, barrios, onCerrar }) {
     return inicial ? { ...base, ...inicial, vehiculo: { ...base.vehiculo, ...(inicial.vehiculo ?? {}) } } : base;
   });
   const [errores, setErrores] = useState({});
+  /** Archivos elegidos y aún no subidos: { campo: File }. */
+  const [archivos, setArchivos] = useState({});
+  /** Documentos ya guardados, con enlace temporal: { campo: {nombre, url} }. */
+  const [cargados, setCargados] = useState({});
   const accion = useAccionCentral();
   const editando = Boolean(inicial?.id);
+  const idGuardado = datos.id;
+
+  useEffect(() => {
+    if (!idGuardado) return undefined;
+    let vigente = true;
+    obtenerServicioCentral()
+      .documentos(idGuardado)
+      .then(
+        (lista) => vigente && setCargados(Object.fromEntries((lista ?? []).map((d) => [d.campo, { nombre: d.nombre, url: d.url }]))),
+        () => {},
+      );
+    return () => {
+      vigente = false;
+    };
+  }, [idGuardado]);
 
   const cambiar = (campo, valor) => setDatos((d) => ({ ...d, [campo]: valor }));
   const cambiarVehiculo = (campo, valor) => setDatos((d) => ({ ...d, vehiculo: { ...d.vehiculo, [campo]: valor } }));
   const tipo = datos.vehiculo.tipo;
-  const documentos = useMemo(() => DOCUMENTOS.filter((d) => !d.tipos || !tipo || d.tipos.includes(tipo)), [tipo]);
+  const documentos = useMemo(() => DOCUMENTOS_REPARTIDOR.filter((d) => !d.tipos || !tipo || d.tipos.includes(tipo)), [tipo]);
+
+  function elegirArchivo(campo, archivo) {
+    const error = archivo ? errorDocumento(campo, archivo) : "";
+    setErrores((e) => ({ ...e, [`doc.${campo}`]: error || undefined }));
+    setArchivos((a) => (archivo && !error ? { ...a, [campo]: archivo } : sinCampo(a, campo)));
+  }
+
+  async function quitarDocumento(campo) {
+    if (!window.confirm("¿Quitar este documento? El archivo se borra del almacenamiento.")) return;
+    const ok = await accion.ejecutar(() => obtenerServicioCentral().eliminarDocumento(idGuardado, campo), "Documento quitado.");
+    if (ok) setCargados((c) => sinCampo(c, campo));
+  }
 
   async function guardar(evento) {
     evento.preventDefault();
-    const encontrados = validarRepartidor(datos);
+    const encontrados = Object.fromEntries(Object.entries({ ...errores, ...validarRepartidor(datos) }).filter(([, v]) => v));
     setErrores(encontrados);
     if (Object.keys(encontrados).length) return;
-    const ok = await accion.ejecutar(() => obtenerServicioCentral().guardarRepartidor(datos), editando ? "Cambios guardados." : "Repartidor agregado.");
+    const ok = await accion.ejecutar(async () => {
+      const servicio = obtenerServicioCentral();
+      const guardado = await servicio.guardarRepartidor(datos);
+      // Si una subida falla, el siguiente intento edita este repartidor en vez de crear otro.
+      setDatos((d) => ({ ...d, id: guardado.id }));
+      for (const [campo, archivo] of Object.entries(archivos)) {
+        await servicio.subirDocumento(guardado.id, campo, archivo);
+        setArchivos((a) => sinCampo(a, campo));
+      }
+      return guardado;
+    }, editando ? "Cambios guardados." : "Repartidor agregado.");
     if (ok) onCerrar();
   }
 
@@ -161,23 +202,30 @@ export default function FormularioRepartidor({ inicial, barrios, onCerrar }) {
                 <input
                   id={`rep-doc-${d.campo}`}
                   type="file"
-                  accept={d.accept}
-                  className="form-control form-control-sm"
-                  onChange={(e) => {
-                    const archivo = e.target.files?.[0];
-                    setDatos((x) => ({ ...x, documentos: { ...x.documentos, [d.campo]: archivo ? archivo.name.slice(0, 120) : "" } }));
-                  }}
+                  accept={aceptaDe(d.campo)}
+                  className={`form-control form-control-sm ${errores[`doc.${d.campo}`] ? "is-invalid" : ""}`}
+                  onChange={(e) => elegirArchivo(d.campo, e.target.files?.[0] ?? null)}
                 />
-                {datos.documentos?.[d.campo] && (
-                  <small className="d-block text-success">
-                    <i className="bi bi-paperclip" aria-hidden="true" /> {datos.documentos[d.campo]}
+                {errores[`doc.${d.campo}`] && <div className="invalid-feedback">{errores[`doc.${d.campo}`]}</div>}
+                {cargados[d.campo] && !archivos[d.campo] && (
+                  <small className="d-flex flex-wrap align-items-center gap-2 mt-1">
+                    <span className="text-success text-truncate">
+                      <i className="bi bi-paperclip" aria-hidden="true" /> {cargados[d.campo].nombre}
+                    </span>
+                    {cargados[d.campo].url && (
+                      <a href={cargados[d.campo].url} target="_blank" rel="noopener noreferrer">Ver</a>
+                    )}
+                    <button type="button" className="btn btn-link btn-sm p-0 text-danger" disabled={accion.enviando} onClick={() => void quitarDocumento(d.campo)}>
+                      Quitar
+                    </button>
                   </small>
                 )}
+                {archivos[d.campo] && <small className="d-block texto-secundario mt-1">Se subirá al guardar.</small>}
               </div>
             ))}
           </div>
           <small className="d-block texto-secundario mt-2">
-            Por ahora la central anota qué documentos recibió; la carga de los archivos llega con la API de la central (fase 2).
+            Fotos en JPG, PNG o WEBP y documentos en PDF, de hasta 4 MB. Se guardan en un almacenamiento privado; los enlaces para verlos duran una hora.
           </small>
         </fieldset>
 

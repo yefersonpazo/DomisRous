@@ -23,7 +23,7 @@ export default function NotificacionesCentral({ ctx }) {
 
   // Un aviso está pendiente si el pedido cambió de estado después del último mensaje al cliente.
   const pendientes = pedidos
-    .filter((p) => ahora - p.actualizadoEn < DOS_HORAS && !p.cliente.simulado)
+    .filter((p) => ahora - p.actualizadoEn < DOS_HORAS)
     .filter((p) => {
       const ultimo = central.notificaciones.filter((n) => n.pedidoId === p.id && n.destinatario.startsWith("Cliente")).at(-1);
       return !ultimo || ultimo.fecha < p.actualizadoEn;

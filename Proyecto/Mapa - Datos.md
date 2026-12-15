@@ -16,5 +16,11 @@ No guardes valores secretos en estas notas. `Frontend/README_BASE_DATOS.md` docu
 
 [[Dominio - Usuario]], [[Dominio - Viaje]], [[Dominio - Reserva]], [[Dominio - Vehículo]] y [[Dominio - Mensajes]].
 
+Pedidos: `pedido`, `pedido_historial`, `pedido_operacion` (datos de la central por pedido) y `disponibilidad_domiciliario`.
+
+Central de domicilios: `repartidor`, `repartidor_documento` (archivos en el bucket privado), `cliente_central`, `comercio`, `cupon`, `reclamo`, `reclamo_nota`, `notificacion_central` y `bitacora_central`.
+
+Todas las tablas tienen RLS activado y sin políticas: solo la API, con la cadena de conexión del servidor, las lee y escribe.
+
 Relacionado con [[Mapa - Arquitectura]], [[Mapa - Backend]] y [[Mapa - Frontend]].
 

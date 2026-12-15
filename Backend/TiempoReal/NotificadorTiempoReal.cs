@@ -22,6 +22,9 @@ public interface INotificadorTiempoReal
 
     /// <summary>A los usuarios indicados (conductor y pasajeros afectados).</summary>
     void PublicarViajeActualizado(ViajeActualizadoEvento evento, IEnumerable<int> destinatarios);
+
+    /// <summary>A las partes del pedido, a los domiciliarios conectados y a los administradores.</summary>
+    void PublicarPedidoActualizado(PedidoActualizadoEvento evento, IEnumerable<int> destinatarios);
 }
 
 public sealed class NotificadorTiempoReal(
@@ -39,6 +42,10 @@ public sealed class NotificadorTiempoReal(
     public void PublicarViajeActualizado(ViajeActualizadoEvento evento, IEnumerable<int> destinatarios) =>
         Enviar(nameof(ITiempoRealCliente.ViajeActualizado), destinatarios,
             clientes => clientes.ViajeActualizado(evento));
+
+    public void PublicarPedidoActualizado(PedidoActualizadoEvento evento, IEnumerable<int> destinatarios) =>
+        Enviar(nameof(ITiempoRealCliente.PedidoActualizado), destinatarios,
+            clientes => clientes.PedidoActualizado(evento));
 
     private void Enviar(string evento, IEnumerable<int> idsUsuarios, Func<ITiempoRealCliente, Task> enviar)
     {
@@ -92,4 +99,6 @@ public sealed class NotificadorTiempoRealNulo : INotificadorTiempoReal
     public void PublicarMensajesLeidos(MensajesLeidosEvento evento) { }
 
     public void PublicarViajeActualizado(ViajeActualizadoEvento evento, IEnumerable<int> destinatarios) { }
+
+    public void PublicarPedidoActualizado(PedidoActualizadoEvento evento, IEnumerable<int> destinatarios) { }
 }

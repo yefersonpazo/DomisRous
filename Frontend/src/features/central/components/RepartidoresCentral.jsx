@@ -71,7 +71,7 @@ function VerificadosApp({ repartidores }) {
       <Avisos error={accion.error} aviso={accion.aviso} />
       <ul className="list-group">
         {lista.vehiculos.map((v) => {
-          const enEquipo = repartidores.some((r) => r.notas?.includes(`vehículo #${v.idVehiculo}`) || (v.conductor.telefono && r.telefono && v.conductor.telefono.endsWith(r.telefono)));
+          const enEquipo = repartidores.some((r) => r.idUsuarioApp != null && String(r.idUsuarioApp) === String(v.conductor.idUsuario));
           return (
             <li key={v.idVehiculo} className="list-group-item">
               <div className="d-flex flex-wrap justify-content-between gap-2">
@@ -164,7 +164,6 @@ export default function RepartidoresCentral({ ctx }) {
                     </header>
                     <p className="small mb-2">
                       {r.zona ? `Zona: ${nombreBarrio(r.zona)}` : "Sin zona"} · {carga[r.id] ? `${carga[r.id]} pedido(s) en curso` : "sin pedidos"}
-                      {r.origen === "demo" && <span className="badge text-bg-light border ms-1">Demostración</span>}
                       {r.origen === "app" && <span className="badge text-bg-light border ms-1">Desde la app</span>}
                       {r.verificado && <span className="badge text-bg-success ms-1">Verificado</span>}
                       {r.activo === false && <span className="badge text-bg-secondary ms-1">Inactivo</span>}

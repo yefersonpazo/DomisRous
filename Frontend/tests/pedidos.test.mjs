@@ -1,4 +1,4 @@
-// Pruebas del dominio de pedidos (mandados punto a punto) y de su capa de datos simulada.
+// Pruebas del dominio de pedidos (mandados punto a punto) y de su capa de datos contra la API.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
@@ -26,14 +26,7 @@ import {
   validarBorrador,
 } from "../src/features/pedidos/dominio/pedido.js";
 import { claveBarrio, coordenadaDeBarrio, metrosEntre, nombreBarrio } from "../src/features/pedidos/dominio/geo.js";
-import {
-  DISPONIBLES_OBJETIVO,
-  TIEMPOS_SIMULACION,
-  avanzarSimulacion,
-  generarPedidoSimulado,
-  posicionDomiciliario,
-} from "../src/features/pedidos/dominio/simulacion.js";
-import { CLAVE_ALMACEN, crearServicioPedidos } from "../src/features/pedidos/servicios/servicioPedidos.js";
+import { crearServicioPedidos } from "../src/features/pedidos/servicios/servicioPedidos.js";
 
 const CATALOGO = {
   CENTRO: [10.475958, -73.24706],
@@ -49,24 +42,6 @@ function borradorValido(cambios = {}) {
     recogida: { barrio: "CENTRO", direccion: "Calle 16 # 9-20", referencia: "", contacto: "Ana", telefono: "300 123 4567" },
     entrega: { barrio: "LA NEVADA", direccion: "Carrera 30 # 5-10", referencia: "Portón negro", contacto: "Luis", telefono: "+57 310 765 4321" },
     ...cambios,
-  };
-}
-
-/** Azar determinista (generador congruencial). */
-function azar(semilla = 7) {
-  let valor = semilla;
-  return () => {
-    valor = (valor * 1103515245 + 12345) % 2147483648;
-    return valor / 2147483648;
-  };
-}
-
-function almacenEnMemoria() {
-  const datos = new Map();
-  return {
-    getItem: (k) => (datos.has(k) ? datos.get(k) : null),
-    setItem: (k, v) => datos.set(k, String(v)),
-    datos,
   };
 }
 
@@ -198,145 +173,152 @@ test("barrios: se encuentran sin tildes ni mayúsculas y se muestran legibles", 
   assert.ok(metros > 4000 && metros < 6000);
 });
 
-// ───────── Simulación ─────────
+// ───────── Servicio (API) ─────────
 
-test("un pedido del usuario lo toma y lo entrega un domiciliario simulado", () => {
-  const pedido = crearPedido(borradorValido(), { id: "p1", numero: 1, cliente, distanciaMetros: 3000, ahora: 0 });
-  const aleatorio = azar();
-  assert.equal(avanzarSimulacion(pedido, TIEMPOS_SIMULACION.ASIGNAR - 1, aleatorio), pedido, "sin cambios antes de tiempo");
-
-  const asignado = avanzarSimulacion(pedido, TIEMPOS_SIMULACION.ASIGNAR, aleatorio);
-  assert.equal(asignado.estado, ESTADOS.ASIGNADO);
-  assert.equal(asignado.domiciliario.simulado, true);
-
-  // Si la app estuvo cerrada mucho tiempo, da todos los pasos y fecha cada uno a su hora.
-  const total = TIEMPOS_SIMULACION.ASIGNAR + TIEMPOS_SIMULACION.RECOGER + TIEMPOS_SIMULACION.ENTREGAR;
-  const final = avanzarSimulacion(pedido, total + 60_000, azar());
-  assert.equal(final.estado, ESTADOS.ENTREGADO);
-  assert.equal(final.historial.at(-1).fecha, total);
-});
-
-test("un pedido que acepta un domiciliario real no avanza solo", () => {
-  const pedido = crearPedido(borradorValido(), {
-    id: "p1",
-    numero: 1,
-    cliente: { id: "sim-c1", nombre: "Cliente", simulado: true },
-    distanciaMetros: 3000,
-    ahora: 0,
-  });
-  const aceptado = aplicarAccion(pedido, ACCIONES.ACEPTAR, { actor: domiciliario, ahora: 0 });
-  assert.equal(avanzarSimulacion(aceptado, 10 * 60_000, azar()), aceptado);
-  // Si nadie lo toma, caduca (lo tomó «otro»).
-  assert.equal(avanzarSimulacion({ ...pedido, expiraEn: 5 }, 10, azar()), null);
-  assert.equal(avanzarSimulacion({ ...pedido, expiraEn: 50 }, 10, azar()).id, "p1");
-});
-
-test("los pedidos simulados son válidos y el domiciliario se mueve en el mapa", () => {
-  const generado = generarPedidoSimulado({ id: "s1", numero: 5, ahora: 1_000_000, aleatorio: azar(3), catalogo: CATALOGO });
-  assert.equal(generado.estado, ESTADOS.BUSCANDO);
-  assert.equal(generado.cliente.simulado, true);
-  assert.notEqual(generado.recogida.barrio, generado.entrega.barrio);
-  assert.ok(generado.expiraEn > 1_000_000);
-  assert.deepEqual(validarBorrador({ ...generado, valorCompra: String(generado.compra?.valorEstimado ?? "") }), {});
-  assert.equal(generarPedidoSimulado({ id: "s", numero: 1, ahora: 0, aleatorio: azar(), catalogo: { A: [0, 0] } }), null);
-
-  const pedido = crearPedido(borradorValido(), { id: "p1", numero: 1, cliente, distanciaMetros: 3000, ahora: 0 });
-  const enCamino = avanzarSimulacion(pedido, TIEMPOS_SIMULACION.ASIGNAR + TIEMPOS_SIMULACION.RECOGER, azar());
-  const a = CATALOGO.CENTRO;
-  const b = CATALOGO["LA NEVADA"];
-  assert.deepEqual(posicionDomiciliario(enCamino, enCamino.historial.at(-1).fecha, a, b), a);
-  const mitad = posicionDomiciliario(enCamino, enCamino.historial.at(-1).fecha + TIEMPOS_SIMULACION.ENTREGAR / 2, a, b);
-  assert.ok(Math.abs(mitad[0] - (a[0] + b[0]) / 2) < 1e-9);
-  assert.equal(posicionDomiciliario(pedido, 0, a, b), null, "sin domiciliario no hay a quién dibujar");
-});
-
-// ───────── Servicio simulado ─────────
-
-function servicioDePrueba() {
-  let ahora = 1_000_000;
-  const almacen = almacenEnMemoria();
-  const servicio = crearServicioPedidos({
-    almacenamiento: almacen,
-    reloj: () => ahora,
-    aleatorio: azar(11),
-    cargarCatalogo: async () => CATALOGO,
-  });
-  return { servicio, almacen, avanzar: (ms) => (ahora += ms) };
+/** fetch falso: responde según método y ruta, y anota cada llamada. */
+function apiFalsa(rutas) {
+  const llamadas = [];
+  const pedir = async (url, opciones = {}) => {
+    const metodo = opciones.method ?? "GET";
+    const cuerpo = typeof opciones.body === "string" ? JSON.parse(opciones.body) : opciones.body;
+    llamadas.push({ metodo, url, cuerpo });
+    const respuesta = rutas[`${metodo} ${url}`];
+    if (!respuesta) return new Response(JSON.stringify({ error: "No encontrado." }), { status: 404 });
+    const { status = 200, json = null } = typeof respuesta === "function" ? respuesta(cuerpo) : respuesta;
+    return new Response(status === 204 ? null : JSON.stringify(json), { status });
+  };
+  return { pedir, llamadas };
 }
 
-test("servicio: el cliente crea, ve y cancela sus pedidos; los cambios se avisan y persisten", async () => {
-  const { servicio, almacen } = servicioDePrueba();
-  let avisos = 0;
-  const quitar = servicio.suscribir(() => avisos++);
+function avisosDePrueba() {
+  const oyentes = new Set();
+  return {
+    avisar: () => oyentes.forEach((o) => o()),
+    suscribir: (o) => (oyentes.add(o), () => oyentes.delete(o)),
+  };
+}
 
-  const pedido = await servicio.crear(borradorValido(), cliente);
-  assert.ok(pedido.distanciaMetros > 5000, "usa la distancia entre barrios");
-  assert.equal(avisos, 1);
-  assert.deepEqual((await servicio.misPedidos("7")).map((p) => p.id), [pedido.id]);
-  assert.ok(almacen.datos.get(CLAVE_ALMACEN).includes(pedido.id));
+/** Pedido como lo devuelve la API. */
+function pedidoApi(cambios = {}) {
+  return {
+    id: 41,
+    codigo: "DR-1041",
+    tipo: "paquete",
+    descripcion: "Caja con libros",
+    tamano: "pequeno",
+    compra: null,
+    recogida: { barrio: "CENTRO", direccion: "Calle 16 # 9-20", referencia: "", contacto: "Ana", telefono: "3001234567" },
+    entrega: { barrio: "LA NEVADA", direccion: "Carrera 30 # 5-10", referencia: "", contacto: "Luis", telefono: "3107654321" },
+    notas: "",
+    pago: "efectivo",
+    distanciaMetros: 6500,
+    tarifa: { envio: 8900, recargoCompra: 0, total: 8900 },
+    estado: "buscando",
+    historial: [{ estado: "buscando", fecha: 1000, porCentral: false }],
+    cliente: { idUsuario: 7, idClienteCentral: null, nombre: "Yeferson" },
+    domiciliario: null,
+    calificacion: null,
+    motivoCancelacion: null,
+    origen: "app",
+    canal: "app",
+    creadoEn: 1000,
+    actualizadoEn: 1000,
+    ...cambios,
+  };
+}
 
-  await assert.rejects(servicio.crear(borradorValido({ descripcion: "" }), cliente));
-  await assert.rejects(
-    servicio.crear(borradorValido({ entrega: { ...borradorValido().entrega, barrio: "MARTE" } }), cliente),
-    /barrio de la lista/,
-  );
+test("servicio: el cliente crea y cancela por la API; la identidad no sale del navegador", async () => {
+  const { pedir, llamadas } = apiFalsa({
+    "POST /api/pedidos": { status: 201, json: pedidoApi() },
+    "GET /api/pedidos/mios": { json: [pedidoApi()] },
+    "POST /api/pedidos/41/cancelar": { json: pedidoApi({ estado: "cancelado", motivoCancelacion: "Ya no" }) },
+    "GET /api/pedidos/99": { status: 404, json: { error: "No encontramos ese pedido." } },
+  });
+  const avisos = avisosDePrueba();
+  let cambios = 0;
+  avisos.suscribir(() => cambios++);
+  const servicio = crearServicioPedidos({ pedir, avisos, cargarCatalogo: async () => CATALOGO });
 
-  const cancelado = await servicio.cancelar(pedido.id, "7", "Ya no lo necesito");
+  const creado = await servicio.crear(borradorValido(), cliente);
+  assert.equal(creado.id, "41");
+  assert.equal(creado.cliente.id, "7");
+  assert.equal(cambios, 1, "cada cambio propio avisa a las vistas");
+  const envio = llamadas.at(-1);
+  assert.deepEqual(Object.keys(envio.cuerpo), ["borrador"], "solo se envía el borrador, nunca el id del usuario");
+
+  assert.deepEqual((await servicio.misPedidos("7")).map((p) => p.id), ["41"]);
+  const cancelado = await servicio.cancelar("41", "7", "Ya no");
   assert.equal(cancelado.estado, ESTADOS.CANCELADO);
-  assert.equal(cancelado.motivoCancelacion, "Ya no lo necesito");
-  quitar();
+  assert.deepEqual(llamadas.at(-1).cuerpo, { motivo: "Ya no" });
+
+  assert.equal(await servicio.pedido("99"), null, "404 = no existe o no es suyo");
+  await assert.rejects(servicio.cancelar("../admin", "7"), /No encontramos/);
 });
 
-test("servicio: el mercado simulado ofrece pedidos y el domiciliario hace una entrega completa", async () => {
-  const { servicio } = servicioDePrueba();
-  await servicio.simular();
-  const disponibles = await servicio.disponibles("9");
-  assert.equal(disponibles.length, DISPONIBLES_OBJETIVO);
+test("servicio: los errores del servidor llegan con su mensaje y su código", async () => {
+  const { pedir } = apiFalsa({
+    "POST /api/pedidos/41/aceptar": { status: 409, json: { error: "Termina tu entrega actual antes de aceptar otra." } },
+  });
+  const servicio = crearServicioPedidos({ pedir, avisos: avisosDePrueba() });
+  await assert.rejects(servicio.aceptar("41", domiciliario), (error) => {
+    assert.equal(error.estado, 409);
+    assert.match(error.message, /Termina tu entrega/);
+    return true;
+  });
+});
 
-  // Su propio pedido no le aparece como disponible.
-  const propio = await servicio.crear(borradorValido(), { id: "9", nombre: "Domi" });
-  assert.ok(!(await servicio.disponibles("9")).some((p) => p.id === propio.id));
-
-  const elegido = disponibles[0];
-  const aceptado = await servicio.aceptar(elegido.id, domiciliario);
-  assert.equal(aceptado.expiraEn, undefined, "aceptado ya no caduca");
-  assert.equal((await servicio.entregaActiva("9")).id, elegido.id);
-  await assert.rejects(servicio.aceptar(disponibles[1].id, domiciliario), /Termina tu entrega/);
-
-  await servicio.recoger(elegido.id, "9");
-  await servicio.entregar(elegido.id, "9");
-  assert.equal(await servicio.entregaActiva("9"), null);
-  assert.deepEqual((await servicio.entregasDe("9")).map((p) => p.id), [elegido.id]);
-
-  // La simulación repone la lista.
-  await servicio.simular();
-  const esperando = (await servicio.disponibles("9")).filter((p) => p.cliente.simulado);
-  assert.equal(esperando.length, DISPONIBLES_OBJETIVO);
+test("servicio: el domiciliario se conecta y lleva una entrega", async () => {
+  let conectado = false;
+  const { pedir, llamadas } = apiFalsa({
+    "GET /api/pedidos/disponibilidad": () => ({ json: { conectado, puedeRepartir: true } }),
+    "PUT /api/pedidos/disponibilidad": (cuerpo) => ((conectado = cuerpo.conectado), { json: { conectado, puedeRepartir: true } }),
+    "GET /api/pedidos/disponibles": { json: [pedidoApi({ cliente: { idUsuario: null, nombre: "Yeferson" } })] },
+    "POST /api/pedidos/41/aceptar": {
+      json: pedidoApi({ estado: "asignado", domiciliario: { idUsuario: 9, nombre: "Domi Real", vehiculo: "Moto", calificacion: 4.5 } }),
+    },
+    "GET /api/pedidos/activa": { json: { pedido: null } },
+  });
+  const servicio = crearServicioPedidos({ pedir, avisos: avisosDePrueba() });
 
   assert.equal(await servicio.conectado("9"), false);
-  await servicio.cambiarConectado("9", true);
-  assert.equal(await servicio.conectado("9"), true);
+  assert.equal(await servicio.cambiarConectado("9", true), true);
+  assert.deepEqual(llamadas.at(-1).cuerpo, { conectado: true });
+  const [disponible] = await servicio.disponibles("9");
+  assert.equal(disponible.cliente.id, "", "la vista de disponibles no trae el id del cliente");
+  const aceptado = await servicio.aceptar(disponible.id, domiciliario);
+  assert.equal(aceptado.domiciliario.id, "9");
+  assert.equal(aceptado.domiciliario.calificacion, 4.5);
+  assert.equal(await servicio.entregaActiva("9"), null);
 });
 
-test("servicio: el pedido del cliente avanza solo con el tiempo", async () => {
-  const { servicio, avanzar } = servicioDePrueba();
-  const pedido = await servicio.crear(borradorValido(), cliente);
-  avanzar(TIEMPOS_SIMULACION.ASIGNAR + 1);
-  await servicio.simular();
-  assert.equal((await servicio.pedido(pedido.id)).estado, ESTADOS.ASIGNADO);
-  avanzar(TIEMPOS_SIMULACION.RECOGER + TIEMPOS_SIMULACION.ENTREGAR);
-  await servicio.simular();
-  const entregado = await servicio.pedido(pedido.id);
-  assert.equal(entregado.estado, ESTADOS.ENTREGADO);
-  const calificado = await servicio.calificar(pedido.id, "7", { estrellas: 4, comentario: "" });
-  assert.equal(calificado.calificacion.estrellas, 4);
-});
+test("servicio: en la central los ids distinguen repartidores del equipo y clientes de la agenda", async () => {
+  const { pedir, llamadas } = apiFalsa({
+    "GET /api/central/operacion/pedidos": {
+      json: [
+        pedidoApi({
+          origen: "central",
+          canal: "telefono",
+          cliente: { idUsuario: null, idClienteCentral: 3, nombre: "Marta" },
+          domiciliario: { idUsuario: null, idRepartidor: 5, nombre: "Rep", vehiculo: "Moto", telefono: "3001112233" },
+          historial: [{ estado: "buscando", fecha: 1, porCentral: true }],
+        }),
+        pedidoApi({ id: 42, domiciliario: { idUsuario: 9, idRepartidor: null, nombre: "Domi", vehiculo: "Moto" } }),
+      ],
+    },
+    "POST /api/central/operacion/pedidos/41/asignar": { json: pedidoApi({ estado: "asignado" }) },
+  });
+  const servicio = crearServicioPedidos({ pedir, avisos: avisosDePrueba() });
+  const [deCentral, deApp] = await servicio.todos();
+  assert.equal(deCentral.cliente.id, "3");
+  assert.equal(deCentral.domiciliario.id, "5");
+  assert.equal(deCentral.domiciliario.telefono, "3001112233");
+  assert.equal(deCentral.historial[0].por, "central");
+  assert.equal(deApp.cliente.id, "u-7");
+  assert.equal(deApp.domiciliario.id, "u-9");
 
-test("servicio: datos dañados en el almacenamiento no rompen la app", async () => {
-  const almacen = almacenEnMemoria();
-  almacen.setItem(CLAVE_ALMACEN, "{no es json");
-  const servicio = crearServicioPedidos({ almacenamiento: almacen, cargarCatalogo: async () => CATALOGO });
-  assert.deepEqual(await servicio.misPedidos("7"), []);
+  await servicio.asignarComoCentral("41", { id: "5" });
+  assert.deepEqual(llamadas.at(-1).cuerpo, { idRepartidor: 5 });
+  await assert.rejects(servicio.asignarComoCentral("41", { id: "u-9" }));
 });
 
 // ───────── Ganancias ─────────

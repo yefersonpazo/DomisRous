@@ -6,7 +6,7 @@ import { gananciaDe, resumenGanancias } from "../../pedidos/dominio/ganancias";
 import { pesos } from "../../pedidos/dominio/tarifa";
 import { nombreBarrio } from "../../pedidos/dominio/geo";
 import { useAhora, useConsultaPedidos } from "../../pedidos/hooks/usePedidos";
-import { AvisoDemostracion, EstadoVacio, IconoTipo } from "../../pedidos/components/PiezasPedido";
+import { EstadoVacio, IconoTipo } from "../../pedidos/components/PiezasPedido";
 import { fechaConHoraDoce } from "../../../lib/formatoHora";
 
 /** Pesos abreviados para el eje: 12,5 mil. */
@@ -166,7 +166,6 @@ export default function Ganancias({ domiciliario, onVerDisponibles }) {
           </ul>
         )}
       </section>
-      <AvisoDemostracion />
     </div>
   );
 }
