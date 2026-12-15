@@ -9,7 +9,7 @@ const estadoServidor = () => "no-disponible";
 // Texto fijo, sin datos del usuario.
 const PASOS_IOS = `
   <ol style="text-align:left;margin:0 auto;max-width:300px;padding-left:1.2rem;line-height:1.6">
-    <li>Abre Cozymov en <strong>Safari</strong>.</li>
+    <li>Abre DomisRous en <strong>Safari</strong>.</li>
     <li>Toca <strong>Compartir</strong> <i class="bi bi-box-arrow-up" aria-hidden="true"></i>
       (abajo o arriba de la pantalla).</li>
     <li>Baja en la lista y toca <strong>Agregar a inicio</strong>.</li>
@@ -38,7 +38,7 @@ export default function useInstalacionApp() {
     }
     if (instalacionApp.estado() === "ios") {
       await Swal.fire({
-        title: "Instalar Cozymov",
+        title: "Instalar DomisRous",
         html: PASOS_IOS,
         icon: "info",
         confirmButtonText: "Entendido",

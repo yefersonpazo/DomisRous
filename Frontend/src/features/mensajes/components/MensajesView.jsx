@@ -1,9 +1,11 @@
 // Presenta la lista de chats, el buscador de usuarios o la conversación activa.
 "use client";
 
+import { useState } from "react";
 import ListaMensajes from "./ListaMensajes";
 import FormularioMensaje from "./FormularioMensaje";
 import { useMensajes } from "../hooks/useMensajes";
+import PerfilPublicoModal from "../../perfil-publico/components/PerfilPublicoModal";
 import "../styles/mensajes.css";
 
 /**
@@ -17,14 +19,12 @@ function inicialDe(nombre) {
 
 /**
  * Muestra los chats del usuario, el buscador de usuarios o la conversación abierta.
- * @param {{usuarioActualId: string, contactoInicial?: {id: string, nombre: string}|null, viajeOrigen?: {origen: string, destino: string}|null, onVolverAlViaje?: () => void}} props Identidad de sesión, contacto opcional y, si la conversación se abrió desde un viaje, su resumen y la acción para regresar a él.
+ * @param {{usuarioActualId: string, contactoInicial?: {id: string, nombre: string}|null}} props Identidad de sesión y contacto opcional.
  * @returns Vista de mensajería.
  */
 export default function MensajesView({
   usuarioActualId,
   contactoInicial = null,
-  viajeOrigen = null,
-  onVolverAlViaje,
 }) {
   const {
     vista,
@@ -42,6 +42,7 @@ export default function MensajesView({
     cargando,
     error,
   } = useMensajes(usuarioActualId, contactoInicial);
+  const [perfilAbierto, setPerfilAbierto] = useState(null);
 
   if (contactoSeleccionado) {
     return (
@@ -56,24 +57,17 @@ export default function MensajesView({
             </span>
             {contactoSeleccionado.nombre}
           </h5>
-          <span style={{ width: 80 }} aria-hidden="true" />
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => setPerfilAbierto(contactoSeleccionado)}
+            aria-label={`Ver el perfil de ${contactoSeleccionado.nombre}`}
+          >
+            <i className="bi bi-person-badge" aria-hidden="true" /> Perfil
+          </button>
         </div>
 
         <div className="msj-cuerpo">
-          {viajeOrigen && onVolverAlViaje && (
-            <div className="msj-viaje-aviso">
-              <span>
-                <i className="bi bi-signpost-2-fill" aria-hidden="true" /> Consultas el viaje{" "}
-                <strong>
-                  {viajeOrigen.origen} → {viajeOrigen.destino}
-                </strong>
-                . Aún no está reservado.
-              </span>
-              <button type="button" className="btn btn-sm btn-primary" onClick={onVolverAlViaje}>
-                <i className="bi bi-arrow-left-circle-fill" aria-hidden="true" /> Volver al viaje
-              </button>
-            </div>
-          )}
           <ListaMensajes
             mensajes={mensajes}
             usuarioActualId={usuarioActualId}
@@ -90,6 +84,14 @@ export default function MensajesView({
             </p>
           )}
         </div>
+
+        {perfilAbierto && (
+          <PerfilPublicoModal
+            idUsuario={perfilAbierto.id}
+            nombre={perfilAbierto.nombre}
+            onCerrar={() => setPerfilAbierto(null)}
+          />
+        )}
       </div>
     );
   }

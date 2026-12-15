@@ -10,7 +10,6 @@ import {
   reconciliarMensajes,
 } from "../src/features/mensajes/utils/tiempoRealMensajes.js";
 import { detectarMensajesNuevos, registrarMensajeAvisado } from "../src/features/mensajes/utils/avisosMensajes.js";
-import { avisoCambioViaje } from "../src/features/viaje-en-curso/utils/cambiosViaje.js";
 
 const mensaje = (id, emisor, receptor, minuto, extra = {}) => ({
   id_mensaje: id,
@@ -92,50 +91,3 @@ test("lo que llega mientras no hay conexión sí se avisa al resincronizar", () 
   assert.equal(detectarMensajesNuevos(previos, servidor).length, 1);
 });
 
-// --- Viaje en curso ---
-
-test("quien hizo el cambio no recibe aviso", () => {
-  assert.equal(avisoCambioViaje({ motivo: "reserva-cancelada", rolAnterior: "pasajero", rolNuevo: null }), null);
-  assert.equal(avisoCambioViaje({ motivo: "reserva-finalizada", rolAnterior: "pasajero", rolNuevo: null }), null);
-  assert.equal(avisoCambioViaje({ motivo: "viaje-cancelado", rolAnterior: "conductor", rolNuevo: null }), null);
-  assert.equal(avisoCambioViaje({ motivo: "reserva-creada", rolAnterior: null, rolNuevo: "pasajero" }), null);
-  assert.equal(avisoCambioViaje({ motivo: "solicitud-aceptada", rolAnterior: null, rolNuevo: "conductor" }), null);
-  assert.equal(avisoCambioViaje({ motivo: "viaje-modificado", rolAnterior: "conductor", rolNuevo: "conductor" }), null);
-});
-
-test("la otra parte recibe un aviso del cambio", () => {
-  assert.equal(
-    avisoCambioViaje({ motivo: "reserva-cancelada", rolAnterior: "conductor", rolNuevo: null }).titulo,
-    "Un pasajero salió del viaje",
-  );
-  assert.match(
-    avisoCambioViaje({ motivo: "reserva-cancelada", rolAnterior: "conductor", rolNuevo: "conductor" }).texto,
-    /demás pasajeros/,
-  );
-  assert.equal(
-    avisoCambioViaje({ motivo: "reserva-finalizada", rolAnterior: "conductor", rolNuevo: null }).titulo,
-    "Tu pasajero finalizó el viaje",
-  );
-  for (const motivo of ["viaje-cancelado", "viaje-eliminado"]) {
-    assert.equal(
-      avisoCambioViaje({ motivo, rolAnterior: "pasajero", rolNuevo: null }).titulo,
-      "El conductor canceló el viaje",
-    );
-  }
-  assert.equal(
-    avisoCambioViaje({ motivo: "reserva-creada", rolAnterior: null, rolNuevo: "conductor" }).titulo,
-    "¡Tienes un pasajero!",
-  );
-  assert.equal(
-    avisoCambioViaje({ motivo: "solicitud-aceptada", rolAnterior: null, rolNuevo: "pasajero" }).titulo,
-    "¡Aceptaron tu solicitud!",
-  );
-  assert.equal(
-    avisoCambioViaje({ motivo: "viaje-modificado", rolAnterior: "pasajero", rolNuevo: "pasajero" }).icono,
-    "info",
-  );
-});
-
-test("un motivo desconocido no muestra aviso (solo se vuelve a consultar)", () => {
-  assert.equal(avisoCambioViaje({ motivo: "otro", rolAnterior: "pasajero", rolNuevo: "pasajero" }), null);
-});

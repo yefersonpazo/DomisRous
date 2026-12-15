@@ -7,7 +7,7 @@ import { SECCIONES_ADMIN } from "../utils/administracion";
 
 /**
  * Sección de administración: una pestaña por cosa que se modera (verificación de
- * conductores y reportes de conducta; ver SECCIONES_ADMIN).
+ * domiciliarios y reportes de conducta; ver SECCIONES_ADMIN).
  */
 export default function AdministracionView() {
   const [seccion, setSeccion] = useState(SECCIONES_ADMIN[0].id);

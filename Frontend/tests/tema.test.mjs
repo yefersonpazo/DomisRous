@@ -1,6 +1,6 @@
 // Pruebas del modo oscuro: preferencia, script de <head>, almacén y contraste.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
 import {
@@ -179,13 +179,39 @@ test("la paleta oscura cumple el contraste AA (4.5:1) para texto, y el principal
       assert.ok(valor >= 4.5, `${texto} sobre ${fondo}: ${valor.toFixed(2)}`);
     }
   }
-  // Texto blanco sobre los botones y degradados de marca.
-  for (const fondo of ["#3867a9", "#2b6cb0", "#24477a", "#c43a64", "#187a61", "#17706b"]) {
-    assert.ok(contraste("#ffffff", fondo) >= 4.5, `blanco sobre ${fondo}`);
+  // Marcador de posición en los campos.
+  const placeholder = cssOscuro.match(/::placeholder\s*\{\s*color:\s*(#[0-9a-fA-F]{6})/)?.[1];
+  assert.ok(placeholder, "falta el color del placeholder oscuro");
+  assert.ok(contraste(placeholder, variable("--surface-raised")) >= 4.5, "placeholder");
+});
+
+/** Todas las hojas de estilo propias (src/ y app/). */
+function hojasDeEstilo() {
+  const recorrer = (carpeta) =>
+    readdirSync(new URL(`../${carpeta}`, import.meta.url), { withFileTypes: true }).flatMap((e) =>
+      e.isDirectory() ? recorrer(`${carpeta}/${e.name}`) : e.name.endsWith(".css") ? [`${carpeta}/${e.name}`] : [],
+    );
+  return [...recorrer("app"), ...recorrer("src")];
+}
+
+test("los colores de marca con texto blanco encima cumplen AA (4.5:1)", () => {
+  const globales = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+  for (const token of ["--brand", "--brand-dark", "--accent", "--danger"]) {
+    const valor = globales.match(new RegExp(`${token}:\\s*(#[0-9a-fA-F]{6})`))?.[1];
+    assert.ok(valor, `falta ${token} en globals.css`);
+    assert.ok(contraste("#ffffff", valor) >= 4.5, `blanco sobre ${token} (${valor})`);
   }
-  // Marcador de posición en los campos y enlaces del menú.
-  assert.ok(contraste("#8d9aab", variable("--surface-raised")) >= 4.5, "placeholder");
-  assert.ok(contraste("#c3cfdc", "#101925") >= 4.5, "enlaces del menú");
+  // Cada regla que pone texto blanco sobre un fondo de color fijo (sólido o degradado).
+  for (const hoja of hojasDeEstilo()) {
+    const css = readFileSync(new URL(`../${hoja}`, import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    for (const [, selector, cuerpo] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      if (!/(^|;|\s)color:\s*#fff(fff)?\b/i.test(cuerpo)) continue;
+      const fondo = cuerpo.match(/background(?:-color)?:\s*([^;]+)/i)?.[1] ?? "";
+      for (const hex of fondo.match(/#[0-9a-fA-F]{6}\b/g) ?? []) {
+        assert.ok(contraste("#ffffff", hex) >= 4.5, `${hoja} ${selector.trim()}: blanco sobre ${hex}`);
+      }
+    }
+  }
 });
 
 test("el modo oscuro está conectado: layout, estilos y Configuración", () => {
@@ -208,27 +234,8 @@ test("el modo oscuro está conectado: layout, estilos y Configuración", () => {
 });
 
 test("cada hoja de estilos con colores propios tiene su bloque de modo oscuro", () => {
-  const hojas = [
-    "app/globals.css",
-    "src/features/menu-principal/styles/menu-principal.css",
-    "src/features/mensajes/styles/mensajes.css",
-    "src/features/ranking/styles/ranking.css",
-    "src/features/reportes/styles/reportes.css",
-    "src/features/viaje-en-curso/styles/viaje-en-curso.css",
-    "src/features/configuracion/styles/configuracion.css",
-    "src/features/register/styles/register.css",
-    "src/features/login/styles/Login.css",
-    "src/features/legal/styles/terminos.css",
-    "src/features/calificaciones/styles/calificaciones.css",
-    "src/features/solicitudes/styles/solicitudes.css",
-    "src/features/ofrecer-viajes/styles/BarrioDropdown.css",
-    "src/features/ofrecer-viajes/styles/RutaCotidianaSelect.css",
-    "src/features/ofrecer-viajes/styles/RegistroVehiculo.css",
-    "src/components/SugerenciaAtajo.css",
-    "src/components/BotonGoogle.css",
-    "src/components/BotonVerContrasena.css",
-    "src/components/LoadingScreen.module.css",
-  ];
+  const hojas = hojasDeEstilo().filter((h) => h !== "app/tema-oscuro.css");
+  assert.ok(hojas.includes("src/features/pedidos/styles/pedidos.css"));
   for (const hoja of hojas) {
     if (hoja === "app/globals.css") continue; // sus reglas oscuras viven en app/tema-oscuro.css
     const css = readFileSync(new URL(`../${hoja}`, import.meta.url), "utf8");

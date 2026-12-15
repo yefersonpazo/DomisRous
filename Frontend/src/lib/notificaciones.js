@@ -8,7 +8,7 @@
 // plano reciente). Con la app cerrada no llega nada.
 
 /** Mensaje que envía public/sw.js al tocar una notificación (mismo valor que MENSAJE_CLIC). */
-export const MENSAJE_CLIC = "cozymov:notificacion-clic";
+export const MENSAJE_CLIC = "domisrous:notificacion-clic";
 
 const ICONO = "/icons/icon-192.png";
 /** Silueta monocroma para la barra de estado de Android. */

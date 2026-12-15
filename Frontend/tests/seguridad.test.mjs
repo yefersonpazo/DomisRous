@@ -42,7 +42,6 @@ let verificarSesion;
 let chatsRoute;
 let contactosRoute;
 let mensajesRoute;
-let mapaRoute;
 let loginRoute;
 let vehiculoRoute;
 
@@ -53,7 +52,6 @@ before(async () => {
   chatsRoute = await import("../app/api/mensajes/chats/route.ts");
   contactosRoute = await import("../app/api/mensajes/contactos/route.ts");
   mensajesRoute = await import("../app/api/mensajes/route.ts");
-  mapaRoute = await import("../app/api/mapa/route.ts");
   loginRoute = await import("../app/api/login/route.ts");
   vehiculoRoute = await import("../app/api/vehiculo/route.ts");
 });
@@ -67,7 +65,6 @@ beforeEach(() => {
   process.env.VITE_API_URL = "https://backend.example";
   process.env.INTERNAL_API_KEY = "api-interna-prueba";
   process.env.SESSION_SECRET = SECRETO_PRUEBA;
-  process.env.MAPTILER_API_KEY = "clave-mapa-prueba";
   delete process.env.ORIGENES_PERMITIDOS;
   cookieSesion = null;
   llamadas = [];
@@ -77,7 +74,7 @@ beforeEach(() => {
 afterEach(() => {
   globalThis.fetch = originalFetch;
   console.error = errorOriginal;
-  for (const nombre of ["VITE_API_URL", "INTERNAL_API_KEY", "MAPTILER_API_KEY", "ORIGENES_PERMITIDOS"]) {
+  for (const nombre of ["VITE_API_URL", "INTERNAL_API_KEY", "ORIGENES_PERMITIDOS"]) {
     if (entornoOriginal[nombre] === undefined) delete process.env[nombre];
     else process.env[nombre] = entornoOriginal[nombre];
   }
@@ -100,14 +97,14 @@ function simularBackend(manejador) {
 // --- Protección CSRF (proxy.ts) ---
 
 function solicitudApi(metodo, cabeceras = {}) {
-  return new NextRequest("https://cozymov.example/api/viajes", {
+  return new NextRequest("https://domisrous.example/api/mensajes", {
     method: metodo,
-    headers: { host: "cozymov.example", ...cabeceras },
+    headers: { host: "domisrous.example", ...cabeceras },
   });
 }
 
 test("csrf: acepta un POST hecho desde la propia aplicación", () => {
-  const res = proxy(solicitudApi("POST", { origin: "https://cozymov.example" }));
+  const res = proxy(solicitudApi("POST", { origin: "https://domisrous.example" }));
   assert.notEqual(res.status, 403);
 });
 
@@ -124,7 +121,7 @@ test("csrf: rechaza también PUT y DELETE de otro sitio y el origen nulo", () =>
 });
 
 test("csrf: un subdominio hermano no cuenta como la propia aplicación", () => {
-  const res = proxy(solicitudApi("POST", { origin: "https://otra.cozymov.example" }));
+  const res = proxy(solicitudApi("POST", { origin: "https://otra.domisrous.example" }));
   assert.equal(res.status, 403);
 });
 
@@ -139,8 +136,8 @@ test("csrf: sin Origin, respeta la señal cross-site del navegador", () => {
 });
 
 test("csrf: admite los orígenes declarados en ORIGENES_PERMITIDOS", () => {
-  process.env.ORIGENES_PERMITIDOS = "https://app.cozymov.co/, https://otra.example";
-  assert.notEqual(proxy(solicitudApi("POST", { origin: "https://app.cozymov.co" })).status, 403);
+  process.env.ORIGENES_PERMITIDOS = "https://app.domisrous.co/, https://otra.example";
+  assert.notEqual(proxy(solicitudApi("POST", { origin: "https://app.domisrous.co" })).status, 403);
   assert.equal(proxy(solicitudApi("POST", { origin: "https://no-listado.example" })).status, 403);
 });
 
@@ -230,57 +227,6 @@ test("mensajes: sin clave interna configurada no llama al backend", async () => 
   const res = await chatsRoute.GET();
   assert.equal(res.status, 500);
   assert.equal(llamadas.length, 0);
-});
-
-// --- Mapa ---
-
-test("mapa: exige sesión antes de consultar servicios externos", async () => {
-  simularBackend(() => ({ cuerpo: { features: [] } }));
-  const res = await mapaRoute.GET(new Request("http://localhost/api/mapa?tipo=geocodificar&texto=Centro"));
-  assert.equal(res.status, 401);
-  assert.equal(llamadas.length, 0);
-});
-
-test("mapa: rechaza coordenadas que no son números y textos enormes", async () => {
-  await iniciarSesion();
-  simularBackend(() => ({ cuerpo: {} }));
-
-  for (const origen of ["10.4,-73.2;8.8.8.8", "10.4,-73.2?x=1", "abc,def", "91,0", "10.4"]) {
-    const res = await mapaRoute.GET(
-      new Request(`http://localhost/api/mapa?tipo=ruta&origen=${encodeURIComponent(origen)}&destino=10.44,-73.26`),
-    );
-    assert.equal(res.status, 400, origen);
-  }
-
-  const largo = await mapaRoute.GET(
-    new Request(`http://localhost/api/mapa?tipo=geocodificar&texto=${"a".repeat(121)}`),
-  );
-  assert.equal(largo.status, 400);
-  assert.equal(llamadas.length, 0);
-});
-
-test("mapa: con sesión calcula la ruta y responde 502 si el servicio falla", async () => {
-  await iniciarSesion();
-  simularBackend(() => ({
-    cuerpo: {
-      code: "Ok",
-      routes: [{ geometry: { coordinates: [[-73.25, 10.46], [-73.26, 10.45]] }, distance: 1500, duration: 240 }],
-    },
-  }));
-  const res = await mapaRoute.GET(
-    new Request("http://localhost/api/mapa?tipo=ruta&origen=10.4631,-73.2532&destino=10.4491234,-73.2625229"),
-  );
-  assert.equal(res.status, 200);
-  assert.deepEqual((await res.json()).ruta.trayecto[0], [10.46, -73.25]);
-  assert.match(llamadas[0].url, /-73\.2532,10\.4631;-73\.2625229,10\.4491234/);
-
-  globalThis.fetch = async () => {
-    throw new Error("sin red");
-  };
-  const caida = await mapaRoute.GET(
-    new Request("http://localhost/api/mapa?tipo=ruta&origen=10.4631,-73.2532&destino=10.4491234,-73.2625229"),
-  );
-  assert.equal(caida.status, 502);
 });
 
 // --- Inicio de sesión ---

@@ -4,7 +4,7 @@
 export const MENSAJE_SIN_CONEXION =
   "Se perdió la conexión a internet. Revisa tu conexión e inténtalo de nuevo.";
 
-const MARCA_ENVUELTO = Symbol.for("cozymov.fetchSinConexion");
+const MARCA_ENVUELTO = Symbol.for("domisrous.fetchSinConexion");
 
 /**
  * Indica si un error es un fallo de red de fetch (no una cancelación ni una

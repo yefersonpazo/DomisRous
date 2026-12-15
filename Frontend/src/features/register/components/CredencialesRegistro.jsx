@@ -92,7 +92,7 @@ export default function CredencialesRegistro({
           aceptado={aceptaTerminos}
           onChange={setAceptaTerminos}
           disabled={guardando}
-          texto="los términos y condiciones de uso de Cozymov"
+          texto="los términos y condiciones de uso de DomisRous"
         />
         <AceptarTerminos
           id="acepta-datos"

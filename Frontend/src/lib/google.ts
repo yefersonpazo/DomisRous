@@ -14,7 +14,7 @@ export const MENSAJES_ERROR_GOOGLE: Record<string, string> = {
   cancelado: "Cancelaste el inicio de sesión con Google.",
   invalido: "No se pudo validar el inicio de sesión con Google. Inténtalo de nuevo.",
   sin_cuenta:
-    "No existe una cuenta de Cozymov con ese correo y Google no lo ha verificado. Usa el formulario de registro.",
+    "No existe una cuenta de DomisRous con ese correo y Google no lo ha verificado. Usa el formulario de registro.",
   restringido:
     "Esa cuenta de Google no puede entrar. Inténtalo con otra cuenta.",
   registro_vencido:
@@ -45,7 +45,7 @@ export function obtenerConfigGoogle(origen: string): ConfigGoogle | null {
 
 /**
  * Origen público de la app para las redirecciones del flujo. Si hay
- * GOOGLE_REDIRECT_URI se usa su origen (p. ej. https://cozymov.com), porque
+ * GOOGLE_REDIRECT_URI se usa su origen (p. ej. https://domisrous.com), porque
  * detrás de un proxy el origen de la solicitud puede ser el interno.
  * @param origen Origen de la solicitud, usado como respaldo.
  * @param config Configuración de Google, si existe.

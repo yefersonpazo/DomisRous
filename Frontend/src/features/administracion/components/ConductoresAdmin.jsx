@@ -26,7 +26,7 @@ function InsigniaEstado({ estado }) {
 const fecha = (valor) => (valor ? fechaConHoraDoce(valor) : "—");
 
 /**
- * Verificación de conductores: cola de vehículos registrados por estado y, en el detalle,
+ * Verificación de domiciliarios: cola de vehículos registrados por estado y, en el detalle,
  * todos sus datos y documentos para aprobarlos o rechazarlos.
  */
 export default function ConductoresAdmin() {
@@ -42,13 +42,13 @@ export default function ConductoresAdmin() {
     const consulta = new URLSearchParams({ pagina: String(pagina) });
     if (estado) consulta.set("estado", estado);
     fetch(`/api/admin/vehiculos?${consulta}`, { cache: "no-store", signal: controlador.signal })
-      .then((r) => leer(r, "No se pudieron cargar los conductores."))
+      .then((r) => leer(r, "No se pudieron cargar los domiciliarios."))
       .then((datos) => {
         setLista(datos);
         setError("");
       })
       .catch((e) => {
-        if (e.name !== "AbortError") setError(e.message || "No se pudieron cargar los conductores.");
+        if (e.name !== "AbortError") setError(e.message || "No se pudieron cargar los domiciliarios.");
       });
     return () => controlador.abort();
   }, [estado, pagina, intento]);
@@ -66,8 +66,8 @@ export default function ConductoresAdmin() {
   return (
     <>
       <p className="texto-secundario">
-        Cada conductor nuevo queda en revisión hasta que lo apruebes: mientras tanto no puede publicar viajes
-        ni aceptar solicitudes, y su vehículo no se muestra a nadie.
+        Cada domiciliario nuevo queda en revisión hasta que lo apruebes: mientras tanto no puede ver ni
+        aceptar pedidos, y su vehículo no se muestra a nadie.
       </p>
 
       <div className="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Filtrar por estado">
@@ -100,13 +100,13 @@ export default function ConductoresAdmin() {
           <button type="button" className="btn btn-sm btn-outline-danger" onClick={recargar}>Reintentar</button>
         </div>
       )}
-      {!lista && !error && <p role="status">Cargando conductores...</p>}
+      {!lista && !error && <p role="status">Cargando domiciliarios...</p>}
 
       {lista && lista.vehiculos.length === 0 && (
         <p className="panel-lateral">
           {estado === "pendiente"
             ? "No hay registros por revisar."
-            : `No hay conductores ${estado ? `en estado «${estadoVerificacionAdmin(estado).singular.toLowerCase()}»` : ""}.`}
+            : `No hay domiciliarios ${estado ? `en estado «${estadoVerificacionAdmin(estado).singular.toLowerCase()}»` : ""}.`}
         </p>
       )}
 
@@ -139,7 +139,7 @@ export default function ConductoresAdmin() {
       )}
 
       {lista && paginas > 1 && (
-        <nav aria-label="Páginas de conductores" className="d-flex align-items-center gap-2">
+        <nav aria-label="Páginas de domiciliarios" className="d-flex align-items-center gap-2">
           <button type="button" className="btn btn-sm btn-outline-secondary" disabled={pagina <= 1} onClick={() => setPagina((p) => p - 1)}>
             Anterior
           </button>
@@ -158,7 +158,7 @@ export default function ConductoresAdmin() {
 }
 
 const DECISIONES = [
-  { codigo: "aprobado", etiqueta: "Aprobar: los documentos están en regla", boton: "Aprobar conductor", clase: "btn-success" },
+  { codigo: "aprobado", etiqueta: "Aprobar: los documentos están en regla", boton: "Aprobar domiciliario", clase: "btn-success" },
   { codigo: "rechazado", etiqueta: "Rechazar: algo no está bien", boton: "Rechazar registro", clase: "btn-danger" },
   { codigo: "pendiente", etiqueta: "Dejar en revisión", boton: "Dejar en revisión", clase: "btn-secondary" },
 ];
@@ -223,9 +223,9 @@ function DetalleConductor({ idVehiculo, onCerrar, onCambio }) {
       setNota("");
       setAviso(
         decision === "aprobado"
-          ? "Conductor aprobado: ya puede publicar viajes y aceptar solicitudes."
+          ? "Domiciliario aprobado: ya puede conectarse y aceptar pedidos."
           : decision === "rechazado"
-            ? "Registro rechazado: el conductor verá el motivo y podrá enviarlo de nuevo."
+            ? "Registro rechazado: el domiciliario verá el motivo y podrá enviarlo de nuevo."
             : "El registro quedó en revisión.",
       );
       onCambio();
@@ -258,7 +258,7 @@ function DetalleConductor({ idVehiculo, onCerrar, onCambio }) {
         <div className="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl modal-fullscreen-md-down">
           <div className="modal-content">
             <div className="modal-header">
-              <h2 className="modal-title h5" id={idTitulo}>Registro de conductor #{idVehiculo}</h2>
+              <h2 className="modal-title h5" id={idTitulo}>Registro de domiciliario #{idVehiculo}</h2>
               <button ref={botonCerrar} type="button" className="btn-close" aria-label="Cerrar" onClick={onCerrar} />
             </div>
             <div className="modal-body">
@@ -268,7 +268,7 @@ function DetalleConductor({ idVehiculo, onCerrar, onCambio }) {
                 <>
                   <div className="row g-4 mb-3">
                     <section className="col-md-6" aria-labelledby={`${uid}-conductor`}>
-                      <h3 className="h6" id={`${uid}-conductor`}>Conductor</h3>
+                      <h3 className="h6" id={`${uid}-conductor`}>Domiciliario</h3>
                       <div className="d-flex gap-3 align-items-start">
                         {foto ? (
                           <a href={foto} target="_blank" rel="noopener noreferrer" aria-label="Abrir la foto de perfil en otra pestaña">
@@ -424,9 +424,9 @@ function DetalleConductor({ idVehiculo, onCerrar, onCambio }) {
                     </fieldset>
                     <div className="mb-3">
                       <label className="form-label" htmlFor={`${uid}-nota`}>
-                        Mensaje para el conductor{" "}
+                        Mensaje para el domiciliario{" "}
                         <span className="texto-secundario fw-normal">
-                          ({decision === "rechazado" ? "obligatorio: explica qué debe corregir" : "opcional; el conductor lo verá"})
+                          ({decision === "rechazado" ? "obligatorio: explica qué debe corregir" : "opcional; el domiciliario lo verá"})
                         </span>
                       </label>
                       <textarea

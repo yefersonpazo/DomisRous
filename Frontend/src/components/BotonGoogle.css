@@ -35,7 +35,7 @@
 }
 
 .btn-google:focus-visible {
-    outline: 3px solid #4fe8e0;
+    outline: 3px solid var(--brand-vivo);
     outline-offset: 2px;
 }
 
@@ -45,7 +45,7 @@ html[data-tema="oscuro"] .separador-google {
 }
 html[data-tema="oscuro"] .separador-google::before,
 html[data-tema="oscuro"] .separador-google::after {
-    background-color: rgba(160, 190, 225, 0.25);
+    background-color: var(--surface-hover);
 }
 html[data-tema="oscuro"] .btn-google {
     background-color: #131314;

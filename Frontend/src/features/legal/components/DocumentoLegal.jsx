@@ -6,6 +6,7 @@ import {
   RESPONSABLE,
   VERSION_TERMINOS,
 } from "../constants/terminos";
+import Marca from "../../../components/Marca";
 import "../styles/terminos.css";
 
 /**
@@ -16,15 +17,15 @@ import "../styles/terminos.css";
  */
 export default function DocumentoLegal({ titulo, secciones }) {
   return (
-    <div className="register-page terminos-pagina">
-      <article className="card shadow rounded-4 p-4 terminos-tarjeta">
+    <div className="terminos-pagina">
+      <article className="card p-4 terminos-tarjeta">
         <div className="mb-2">
           <Link href="/register" className="btn-volver-vista" aria-label="Volver al registro">
             <i className="bi bi-arrow-left" aria-hidden="true" />
             <span>Volver</span>
           </Link>
         </div>
-        <h2 className="display-6 text-center fw-bold text-primary mb-1">Cozymov</h2>
+        <div className="terminos-marca"><Marca tamano={40} /></div>
         <h1 className="h3 text-center mb-1">{titulo}</h1>
         <p className="text-center text-muted small mb-4">
           Versión {VERSION_TERMINOS} · {FECHA_TERMINOS}

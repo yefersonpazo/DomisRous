@@ -1,4 +1,4 @@
-// Ventana con el perfil público de un conductor o de quien solicita un viaje.
+// Ventana con el perfil público de un domiciliario o de un cliente.
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -29,7 +29,7 @@ function Estrellas({ valor, etiqueta }) {
 
 function Estadistica({ valor, etiqueta, icono }) {
   return (
-    <div className="col-6 col-sm-3">
+    <div className="col-6">
       <div className="border rounded-3 p-2 h-100">
         <div className="fw-bold">
           {icono && <i className={`bi ${icono} me-1`} aria-hidden="true" />}
@@ -208,9 +208,11 @@ function VentanaPerfil({ idUsuario, nombre, onCerrar }) {
                           : `${perfil.totalCalificaciones ?? 0} calificaciones`
                       }
                     />
-                    <Estadistica valor={perfil.viajesRealizados ?? 0} etiqueta="Viajes realizados" />
-                    <Estadistica valor={perfil.viajesPublicados ?? 0} etiqueta="Viajes publicados" />
-                    <Estadistica valor={perfil.viajesComoPasajero ?? 0} etiqueta="Como pasajero" />
+                    <Estadistica
+                      icono="bi-scooter"
+                      valor={perfil.vehiculos?.length ? "Sí" : "No"}
+                      etiqueta="Domiciliario"
+                    />
                   </div>
 
                   {perfil.vehiculos?.length > 0 && (

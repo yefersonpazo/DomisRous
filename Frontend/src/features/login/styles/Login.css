@@ -1,156 +1,220 @@
-/* Estilos visuales de la pantalla de inicio de sesión. */
-body {
-    background:
-        radial-gradient(circle at 15% 15%, rgba(56, 103, 169, 0.10), transparent 28rem),
-        radial-gradient(circle at 85% 85%, rgba(42, 167, 161, 0.08), transparent 24rem),
-        #f7f8fa;
+/* Pantalla de inicio de sesión: en el celular, una sola columna con la tarjeta;
+   desde 992px, una portada naranja a la izquierda y el formulario a la derecha. */
+.acceso {
     min-height: 100vh;
+    min-height: 100dvh;
+    display: grid;
+    background:
+        radial-gradient(circle at 10% 0%, rgba(249, 115, 22, 0.14), transparent 22rem),
+        radial-gradient(circle at 100% 100%, rgba(21, 128, 61, 0.08), transparent 20rem),
+        var(--background);
 }
 
-/* Tarjeta principal */
-
-.contenedor {
-    background-color: #ffffff;
-    width: min(460px, calc(100vw - 32px));
-    min-height: 520px;
-    border: 1px solid rgba(23, 33, 43, 0.10);
-    border-radius: 20px;
-    box-shadow:
-        0 2px 4px rgba(15, 23, 42, 0.04),
-        0 20px 50px rgba(15, 23, 42, 0.10);
+/* Portada (solo pantallas anchas) */
+.acceso-portada {
+    display: none;
 }
 
-/* Logo */
+@media (min-width: 992px) {
+    .acceso {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
 
-.logo {
+    .acceso-portada {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 20px;
+        padding: 64px clamp(40px, 6vw, 96px);
+        color: #ffffff;
+        background:
+            radial-gradient(circle at 85% 15%, rgba(255, 255, 255, 0.14), transparent 18rem),
+            linear-gradient(150deg, #c2410c 0%, #9a3412 100%);
+    }
+
+    .acceso-portada .marca-texto,
+    .acceso-portada .marca-texto > span {
+        color: #ffffff;
+    }
+
+    .acceso-portada .marca svg {
+        box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.5);
+    }
+
+    .acceso-marca-movil {
+        display: none;
+    }
+}
+
+.acceso-lema {
+    margin: 0;
+    color: #ffffff;
+    font-size: clamp(32px, 3.4vw, 46px);
     font-weight: 800;
-    font-size: 20px;
-    color: #3867a9;
-    letter-spacing: -0.02em;
+    line-height: 1.08;
+    letter-spacing: -0.035em;
+    max-width: 14ch;
 }
 
-/* Título */
+.acceso-puntos {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 12px;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.acceso-puntos li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.acceso-puntos i {
+    display: inline-grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.16);
+}
+
+/* Tarjeta del formulario */
+.contenedor {
+    align-self: center;
+    justify-self: center;
+    width: min(420px, calc(100vw - 32px));
+    margin: 24px 0;
+    padding: 32px 28px;
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
+}
+
+.acceso-marca-movil {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 20px;
+}
 
 .titulo {
-    color: #17212b;
-    font-size: 28px;
-    font-weight: 750;
-    letter-spacing: -0.02em;
+    margin: 0 0 4px;
+    color: var(--foreground);
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    text-align: center;
 }
 
-/* Formulario */
+.acceso-subtitulo {
+    margin: 0 0 24px;
+    color: var(--muted);
+    font-size: 15px;
+    text-align: center;
+}
 
 .formulario {
-    width: min(340px, 100%);
+    width: 100%;
 }
 
-/* Texto de los campos */
-
-.form-label {
-    color: #344252;
+.formulario .form-label {
+    color: var(--foreground);
     font-size: 14px;
     font-weight: 650;
     margin-bottom: 6px;
 }
 
-/* Campos de correo y contraseña */
-
-.form-control {
-    border: 1px solid rgba(23, 33, 43, 0.14);
-    border-radius: 10px;
-    height: 44px;
+.formulario .form-control {
+    height: 48px;
     font-size: 15px;
     padding-left: 14px;
-    background-color: #fafbfc;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background-color: var(--surface-muted);
 }
 
-/* Cuando seleccionamos un campo */
-
-.form-control:focus {
-    border-color: rgba(56, 103, 169, 0.55);
-    background: #fff;
-    box-shadow: 0 0 0 3px rgba(56, 103, 169, 0.12);
+.formulario .form-control:focus {
+    border-color: var(--brand);
+    background: var(--surface);
+    box-shadow: 0 0 0 3px rgba(194, 65, 12, 0.16);
 }
-
-/* Botón Iniciar sesión */
 
 .btn-login {
-    background-color: #3867a9;
-    border: 1px solid #3867a9;
+    height: 48px;
+    font-size: 16px;
+    font-weight: 700;
     color: #ffffff;
-    border-radius: 10px;
-    height: 44px;
-    font-size: 15px;
-    box-shadow: 0 6px 16px rgba(56, 103, 169, 0.18);
+    background-color: var(--brand);
+    border: 1px solid var(--brand);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-brand);
 }
 
-/* Botón Registrarse */
-
-.btn-crear {
-    background-color: #ffffff;
-    border: 1px solid rgba(23, 33, 43, 0.14);
-    color: #344252;
-    border-radius: 10px;
-    height: 44px;
-    font-size: 15px;
+.btn-login:hover,
+.btn-login:focus-visible {
+    color: #ffffff;
+    background-color: var(--brand-dark);
+    border-color: var(--brand-dark);
 }
 
-/* Efecto al pasar el mouse */
+.acceso-registro {
+    margin: 8px 0 0;
+    color: var(--muted);
+    font-size: 15px;
+    text-align: center;
+}
 
-.btn-crear:hover,
-.btn-login:hover {
-    color: #ffffff;
-    background-color: #244b7a;
-    border-color: #244b7a;
-    transform: translateY(-1px);
+.acceso-registro a {
+    font-weight: 700;
+    color: var(--brand);
+}
+
+.acceso-registro a:hover {
+    color: var(--brand-dark);
 }
 
 /* Botón "Instalar app": solo aparece si el navegador permite instalar */
 .btn-instalar-app {
-    background-color: transparent;
-    border: 1px dashed rgba(56, 103, 169, 0.55);
-    color: #3867a9;
-    border-radius: 10px;
     height: 44px;
     font-size: 15px;
+    color: var(--brand);
+    background-color: transparent;
+    border: 1px dashed rgba(194, 65, 12, 0.55);
+    border-radius: var(--radius-sm);
 }
 
 .btn-instalar-app:hover,
 .btn-instalar-app:focus-visible {
-    background-color: #edf4fb;
-    color: #244b7a;
-    border-color: #3867a9;
+    color: var(--brand-dark);
+    background-color: var(--brand-softer);
+    border-color: var(--brand);
 }
 
 /* ───────── Modo oscuro (paleta en app/tema-oscuro.css) ───────── */
+html[data-tema="oscuro"] .acceso {
+    background:
+        radial-gradient(circle at 10% 0%, rgba(249, 115, 22, 0.12), transparent 22rem),
+        var(--background);
+}
 html[data-tema="oscuro"] .contenedor {
-    background-color: var(--surface);
-    border-color: rgba(160, 190, 225, 0.18);
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
 }
-html[data-tema="oscuro"] .logo {
+html[data-tema="oscuro"] .formulario .form-control:focus {
+    border-color: var(--texto-acento);
+}
+html[data-tema="oscuro"] .acceso-registro a,
+html[data-tema="oscuro"] .btn-instalar-app {
     color: var(--texto-acento);
-}
-html[data-tema="oscuro"] .titulo {
-    color: var(--foreground);
-}
-html[data-tema="oscuro"] .btn-crear {
-    background-color: var(--surface-raised);
-    border-color: rgba(160, 190, 225, 0.26);
-    color: var(--foreground);
-}
-html[data-tema="oscuro"] .btn-crear:hover {
-    color: #ffffff;
-    background-color: #3867a9;
-    border-color: #3867a9;
 }
 html[data-tema="oscuro"] .btn-instalar-app {
-    border-color: rgba(140, 196, 255, 0.55);
-    color: var(--texto-acento);
+    border-color: rgba(255, 180, 138, 0.55);
 }
 html[data-tema="oscuro"] .btn-instalar-app:hover,
 html[data-tema="oscuro"] .btn-instalar-app:focus-visible {
-    background-color: var(--brand-soft);
     color: #ffffff;
-    border-color: #8cc4ff;
+    background-color: var(--brand-soft);
+    border-color: var(--texto-acento);
 }

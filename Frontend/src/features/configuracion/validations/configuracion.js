@@ -39,7 +39,7 @@ export function validarDatosVehiculo({ tipo, modelo, capacidad, numeroPuertas, m
   else if (modelo.trim().length > 50) errores.modelo = "Máximo 50 caracteres.";
   const n = Number(capacidad);
   if (!Number.isInteger(n) || n < 1 || n > 32767)
-    errores.capacidad = "Indica un número entero de plazas (mínimo 1).";
+    errores.capacidad = "Indica cuántos pedidos puedes llevar a la vez (mínimo 1).";
   if (tipo === "Automovil" && ![2, 3, 4, 5].includes(Number(numeroPuertas)))
     errores.numeroPuertas = "Entre 2 y 5 puertas.";
   if (tipo === "Moto" && (!modalidad.trim() || modalidad.trim().length > 20))

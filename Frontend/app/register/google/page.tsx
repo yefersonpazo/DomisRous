@@ -11,7 +11,7 @@ import {
 } from "../../../src/lib/registroGoogle";
 
 export const metadata: Metadata = {
-  title: "Completar registro | Cozymov",
+  title: "Completar registro | DomisRous",
 };
 
 /**

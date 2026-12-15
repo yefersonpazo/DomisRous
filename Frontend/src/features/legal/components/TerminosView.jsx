@@ -1,4 +1,4 @@
-// Muestra los Términos y Condiciones de Cozymov.
+// Muestra los Términos y Condiciones de DomisRous.
 import { SECCIONES_TERMINOS } from "../constants/terminos";
 import DocumentoLegal from "./DocumentoLegal";
 

@@ -1,12 +1,7 @@
+// Teléfonos de contacto del usuario (los ve el domiciliario o el cliente de un pedido).
 "use client";
 
 import { useEffect, useState } from "react";
-
-const preferenciasIniciales = {
-  prioridadCosto: "",
-  prioridadTiempo: "",
-  preferirCompartir: "",
-};
 
 async function leerRespuesta(respuesta, mensajePredeterminado) {
   const texto = await respuesta.text();
@@ -18,12 +13,10 @@ async function leerRespuesta(respuesta, mensajePredeterminado) {
 }
 
 export default function ContactoPreferencias() {
-  const [preferencias, setPreferencias] = useState(preferenciasIniciales);
   const [telefonos, setTelefonos] = useState([]);
   const [telefono, setTelefono] = useState("");
   const [telefonoEditando, setTelefonoEditando] = useState(null);
   const [cargando, setCargando] = useState(true);
-  const [guardandoPreferencias, setGuardandoPreferencias] = useState(false);
   const [guardandoTelefono, setGuardandoTelefono] = useState(false);
   const [error, setError] = useState("");
   const [mensaje, setMensaje] = useState("");
@@ -34,10 +27,10 @@ export default function ContactoPreferencias() {
 
     async function cargarDatos() {
       try {
-        const [respuestaPreferencias, respuestaTelefonos] = await Promise.all([
-          fetch("/api/preferencias", { cache: "no-store", signal: controlador.signal }),
-          fetch("/api/telefonos", { cache: "no-store", signal: controlador.signal }),
-        ]);
+        const respuestaTelefonos = await fetch("/api/telefonos", {
+          cache: "no-store",
+          signal: controlador.signal,
+        });
         const datosTelefonos = await leerRespuesta(
           respuestaTelefonos,
           "No se pudieron cargar tus teléfonos.",
@@ -46,22 +39,6 @@ export default function ContactoPreferencias() {
           throw new Error("La respuesta de teléfonos no es válida.");
         }
 
-        let datosPreferencias = preferenciasIniciales;
-        if (respuestaPreferencias.status !== 404) {
-          const resultado = await leerRespuesta(
-            respuestaPreferencias,
-            "No se pudieron cargar tus preferencias.",
-          );
-          datosPreferencias = {
-            prioridadCosto: resultado.prioridadCosto == null ? "" : String(resultado.prioridadCosto),
-            prioridadTiempo: resultado.prioridadTiempo == null ? "" : String(resultado.prioridadTiempo),
-            preferirCompartir: resultado.preferirCompartir == null
-              ? ""
-              : String(resultado.preferirCompartir),
-          };
-        }
-
-        setPreferencias(datosPreferencias);
         setTelefonos(datosTelefonos);
         setError("");
       } catch (errorCarga) {
@@ -76,54 +53,6 @@ export default function ContactoPreferencias() {
     void cargarDatos();
     return () => controlador.abort();
   }, [intento]);
-
-  async function guardarPreferencias(evento) {
-    evento.preventDefault();
-    setGuardandoPreferencias(true);
-    setError("");
-    setMensaje("");
-    try {
-      const respuesta = await fetch("/api/preferencias", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          prioridadCosto: preferencias.prioridadCosto ? Number(preferencias.prioridadCosto) : null,
-          prioridadTiempo: preferencias.prioridadTiempo ? Number(preferencias.prioridadTiempo) : null,
-          preferirCompartir: preferencias.preferirCompartir === ""
-            ? null
-            : preferencias.preferirCompartir === "true",
-        }),
-      });
-      const resultado = await leerRespuesta(respuesta, "No se pudieron guardar tus preferencias.");
-      setPreferencias({
-        prioridadCosto: resultado.prioridadCosto == null ? "" : String(resultado.prioridadCosto),
-        prioridadTiempo: resultado.prioridadTiempo == null ? "" : String(resultado.prioridadTiempo),
-        preferirCompartir: resultado.preferirCompartir == null
-          ? ""
-          : String(resultado.preferirCompartir),
-      });
-      setMensaje("Preferencias guardadas.");
-    } catch (errorGuardado) {
-      setError(errorGuardado.message || "No se pudieron guardar tus preferencias.");
-    } finally {
-      setGuardandoPreferencias(false);
-    }
-  }
-
-  async function eliminarPreferencias() {
-    setError("");
-    setMensaje("");
-    try {
-      const respuesta = await fetch("/api/preferencias", { method: "DELETE" });
-      if (respuesta.status !== 404) {
-        await leerRespuesta(respuesta, "No se pudieron eliminar tus preferencias.");
-      }
-      setPreferencias(preferenciasIniciales);
-      setMensaje("Preferencias eliminadas.");
-    } catch (errorEliminacion) {
-      setError(errorEliminacion.message || "No se pudieron eliminar tus preferencias.");
-    }
-  }
 
   async function guardarTelefono(evento) {
     evento.preventDefault();
@@ -194,89 +123,18 @@ export default function ContactoPreferencias() {
   }
 
   if (cargando) {
-    return <p role="status">Cargando teléfonos y preferencias...</p>;
+    return <p role="status">Cargando tus teléfonos...</p>;
   }
 
   return (
     <div>
-      <h5 className="config-titulo">Contacto y preferencias</h5>
+      <h5 className="config-titulo">Teléfonos de contacto</h5>
       <p className="config-ayuda">
-        Administra tus teléfonos y cómo priorizar costo, tiempo y viajes compartidos.
+        Tu domiciliario o tu cliente te llamará a estos números. El primero se propone al pedir un domicilio.
       </p>
       {error && <div className="alert alert-danger" role="alert">{error}</div>}
       {mensaje && <div className="alert alert-success" role="status">{mensaje}</div>}
 
-      <form onSubmit={guardarPreferencias} className="mb-4">
-        <h6 className="letra-contenido fw-bold">Preferencias de movilidad</h6>
-        <div className="row g-3">
-          <div className="col-md-6">
-            <label className="form-label" htmlFor="prioridad-costo">Prioridad del costo</label>
-            <select
-              id="prioridad-costo"
-              className="form-select"
-              value={preferencias.prioridadCosto}
-              onChange={(evento) => setPreferencias((actual) => ({
-                ...actual,
-                prioridadCosto: evento.target.value,
-              }))}
-            >
-              <option value="">Sin preferencia</option>
-              {[1, 2, 3, 4, 5].map((valor) => (
-                <option key={valor} value={valor}>{valor} / 5</option>
-              ))}
-            </select>
-          </div>
-          <div className="col-md-6">
-            <label className="form-label" htmlFor="prioridad-tiempo">Prioridad del tiempo</label>
-            <select
-              id="prioridad-tiempo"
-              className="form-select"
-              value={preferencias.prioridadTiempo}
-              onChange={(evento) => setPreferencias((actual) => ({
-                ...actual,
-                prioridadTiempo: evento.target.value,
-              }))}
-            >
-              <option value="">Sin preferencia</option>
-              {[1, 2, 3, 4, 5].map((valor) => (
-                <option key={valor} value={valor}>{valor} / 5</option>
-              ))}
-            </select>
-          </div>
-          <div className="col-12">
-            <label className="form-label" htmlFor="preferir-compartir">¿Prefieres compartir el viaje?</label>
-            <select
-              id="preferir-compartir"
-              className="form-select"
-              value={preferencias.preferirCompartir}
-              onChange={(evento) => setPreferencias((actual) => ({
-                ...actual,
-                preferirCompartir: evento.target.value,
-              }))}
-            >
-              <option value="">Sin preferencia</option>
-              <option value="true">Sí</option>
-              <option value="false">No</option>
-            </select>
-          </div>
-        </div>
-        <div className="d-flex gap-2 mt-3">
-          <button
-            type="submit"
-            className="btn btn-primary"
-            disabled={guardandoPreferencias}
-          >
-            {guardandoPreferencias ? "Guardando..." : "Guardar preferencias"}
-          </button>
-          <button type="button" className="btn btn-outline-secondary" onClick={eliminarPreferencias}>
-            Borrar preferencias
-          </button>
-        </div>
-      </form>
-
-      <hr />
-
-      <h6 className="letra-contenido fw-bold">Teléfonos de contacto</h6>
       {telefonos.length === 0 ? (
         <p className="text-muted">Aún no tienes teléfonos registrados.</p>
       ) : (

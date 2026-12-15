@@ -13,7 +13,7 @@ export default function CompletarInicioGoogle({ idUsuario }) {
   const router = useRouter();
 
   useEffect(() => {
-    window.sessionStorage.setItem("cozymov-usuario-id", idUsuario);
+    window.sessionStorage.setItem("domisrous-usuario-id", idUsuario);
     router.replace("/menu");
   }, [idUsuario, router]);
 

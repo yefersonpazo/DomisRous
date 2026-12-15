@@ -2,14 +2,14 @@
 // La preferencia vive en localStorage de este dispositivo; el script de
 // SCRIPT_TEMA_INICIAL la aplica en <head> antes de pintar para que no parpadee.
 
-export const CLAVE_TEMA = "cozymov:tema";
+export const CLAVE_TEMA = "domisrous:tema";
 
 /** "sistema" sigue la configuración del dispositivo (prefers-color-scheme). */
 export const PREFERENCIAS_TEMA = ["claro", "oscuro", "sistema"];
 export const PREFERENCIA_POR_DEFECTO = "claro";
 
 /** Color de la barra del sistema (meta theme-color) en cada tema. */
-export const COLOR_BARRA = { claro: "#3867a9", oscuro: "#0f1722" };
+export const COLOR_BARRA = { claro: "#c2410c", oscuro: "#0f0d0c" };
 
 const CONSULTA_OSCURO = "(prefers-color-scheme: dark)";
 

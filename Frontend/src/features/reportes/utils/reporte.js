@@ -13,11 +13,11 @@ export const MOTIVOS = [
   { codigo: "acoso", etiqueta: "Acoso o intimidación" },
   { codigo: "conduccion-imprudente", etiqueta: "Conducción imprudente" },
   { codigo: "incumple-condiciones", etiqueta: "Negarse a cumplir las condiciones acordadas" },
-  { codigo: "dano-vehiculo", etiqueta: "Daño o mal uso del vehículo" },
-  { codigo: "no-asistio", etiqueta: "No asistir al punto de encuentro" },
+  { codigo: "dano-vehiculo", etiqueta: "Daño o pérdida del pedido" },
+  { codigo: "no-asistio", etiqueta: "No estar en el punto de recogida o de entrega" },
   { codigo: "cancelacion-reiterada", etiqueta: "Cancelación reiterada sin motivo" },
   { codigo: "informacion-falsa", etiqueta: "Información falsa o identidad sospechosa" },
-  { codigo: "sustancias", etiqueta: "Uso de sustancias durante el viaje" },
+  { codigo: "sustancias", etiqueta: "Uso de sustancias durante el servicio" },
   { codigo: "otro", etiqueta: "Otro comportamiento indebido" },
 ];
 

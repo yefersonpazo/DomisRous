@@ -8,7 +8,7 @@ import { claveReporte } from "../utils/reporte";
 import "../styles/reportes.css";
 
 /**
- * Botón que abre el reporte de la otra persona de un viaje y pasa a «Reporte enviado»
+ * Botón que abre el reporte de la otra persona de un servicio y pasa a «Reporte enviado»
  * (deshabilitado) cuando ya existe uno. Solo debe mostrarse con una interacción real.
  * @param {{
  *   idViaje: number, idReportado: number, nombre: string,
@@ -48,7 +48,7 @@ export default function BotonReportar({
 
   if (!idViaje || !idReportado) return null;
 
-  const etiqueta = rolReportado === "conductor" ? "Reportar conductor" : "Reportar pasajero";
+  const etiqueta = rolReportado === "conductor" ? "Reportar domiciliario" : "Reportar cliente";
   const base = variante === "discreto" ? "btn btn-sm btn-link reporte-boton-discreto" : "btn btn-outline-secondary w-100";
 
   function alEnviado({ duplicado, mensaje } = {}) {
@@ -59,7 +59,7 @@ export default function BotonReportar({
       icon: duplicado ? "info" : "success",
       title: duplicado ? "Ya habías reportado" : "Reporte enviado",
       text: duplicado
-        ? mensaje || "Ya enviaste un reporte sobre esta persona en este viaje."
+        ? mensaje || "Ya enviaste un reporte sobre esta persona en este servicio."
         : "Gracias. El equipo de soporte lo revisará; la otra persona no podrá verlo ni conocer tu identidad.",
     });
   }

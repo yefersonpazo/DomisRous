@@ -40,7 +40,7 @@ function leerCookieOAuth(valor: string | undefined): DatosOAuth | null {
 
 /**
  * Recibe el callback de Google y valida la identidad en el servidor. Si hay una
- * cuenta Cozymov asociada, emite la misma cookie de sesión del login normal.
+ * cuenta DomisRous asociada, emite la misma cookie de sesión del login normal.
  * Si no la hay y Google verificó el correo, guarda la identidad en una cookie
  * firmada y lleva a `/register/google`.
  * @param request Solicitud con code y state de Google.

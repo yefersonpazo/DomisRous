@@ -7,7 +7,6 @@ import {
   horaDoceDeFecha,
   partesDoce,
 } from "../src/lib/formatoHora.js";
-import { fechaHoraSalida } from "../src/features/menu-principal/utils/destinosInicio.js";
 
 test("convierte horas de 24 a 12 horas", () => {
   assert.equal(horaDoce("18:00"), "6:00 p. m.");
@@ -43,9 +42,3 @@ test("el selector de 12 horas entrega HH:mm para la API", () => {
   assert.equal(partesDoce(""), null);
 });
 
-test("la fecha y hora de salida de Inicio usa 12 horas", () => {
-  assert.match(
-    fechaHoraSalida({ fecha_salida: "2030-01-02", hora_salida: "18:00" }),
-    /, 6:00 p\. m\.$/,
-  );
-});

@@ -52,7 +52,7 @@ export default function ReporteModal({
   const entradaArchivos = useRef(null);
   const enviandoRef = useRef(false);
 
-  const rolTexto = rolReportado === "conductor" ? "Conductor" : "Pasajero";
+  const rolTexto = rolReportado === "conductor" ? "Domiciliario" : "Cliente";
   const hayCambios = hayCambiosSinEnviar({ motivo, descripcion, evidencias });
 
   // Foto de la persona reportada, si la tiene (es la misma foto pública del perfil).
@@ -242,7 +242,7 @@ export default function ReporteModal({
                 </div>
               )}
 
-              <section className="reporte-resumen" aria-label="Información del viaje">
+              <section className="reporte-resumen" aria-label="Información del servicio">
                 {foto ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={foto} alt="" className="reporte-avatar" onError={() => setFoto(null)} />
@@ -254,7 +254,7 @@ export default function ReporteModal({
                 <dl className="reporte-datos mb-0">
                   <dt>Persona reportada</dt>
                   <dd className="fw-semibold">{nombre || "No disponible"}</dd>
-                  <dt>Rol en el viaje</dt>
+                  <dt>Rol en el servicio</dt>
                   <dd>{rolTexto}</dd>
                   <dt>Ruta</dt>
                   <dd>{origen || "—"} <span aria-hidden="true">→</span><span className="visually-hidden"> a </span> {destino || "—"}</dd>

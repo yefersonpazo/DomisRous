@@ -26,7 +26,7 @@ registerHooks({
 });
 
 const raiz = new URL("../", import.meta.url);
-const ORIGEN = "https://cozymov.example";
+const ORIGEN = "https://domisrous.example";
 
 /** Ancho y alto de un PNG (cabecera IHDR). */
 function tamanoPng(ruta) {
@@ -44,7 +44,7 @@ test("el manifest abre /menu en modo app y declara íconos 192/512 normales y ma
   assert.equal(datos.start_url, "/menu");
   assert.equal(datos.scope, "/");
   assert.equal(datos.display, "standalone");
-  assert.equal(datos.name, "Cozymov");
+  assert.equal(datos.name, "DomisRous");
   assert.ok(datos.short_name.length <= 12, "short_name debe caber bajo el ícono");
 
   for (const proposito of ["any", "maskable"]) {
@@ -188,9 +188,9 @@ test("solo se guardan en caché respuestas correctas del mismo origen", async ()
   assert.deepEqual(guardadas, [`${ORIGEN}/_next/static/ok.js`]);
 });
 
-test("al activarse borra las cachés viejas de Cozymov y no toca otras", async () => {
+test("al activarse borra las cachés viejas de DomisRous y no toca otras", async () => {
   const { oyentes, cachesFalsas, evaluar } = cargarServiceWorker();
-  cachesFalsas.set("cozymov-estaticos-v0", new Map());
+  cachesFalsas.set("domisrous-estaticos-v0", new Map());
   cachesFalsas.set("otra-libreria", new Map());
   cachesFalsas.set(evaluar("CACHE_ESTATICOS"), new Map());
 
@@ -216,7 +216,7 @@ test("tocar una notificación enfoca la app y le dice cuál se tocó", async () 
   let cerrada = false;
   let tarea;
   oyentes.notificationclick({
-    notification: { data: { tag: "cozymov-mensaje-7" }, close: () => (cerrada = true) },
+    notification: { data: { tag: "domisrous-mensaje-7" }, close: () => (cerrada = true) },
     waitUntil: (p) => (tarea = p),
   });
   await tarea;
@@ -225,7 +225,7 @@ test("tocar una notificación enfoca la app y le dice cuál se tocó", async () 
   assert.ok(enfocada);
   // El objeto viene de otro contexto de vm (otro prototipo): se compara su contenido.
   assert.deepEqual(JSON.parse(JSON.stringify(mensajes)), [
-    { tipo: evaluar("MENSAJE_CLIC"), tag: "cozymov-mensaje-7" },
+    { tipo: evaluar("MENSAJE_CLIC"), tag: "domisrous-mensaje-7" },
   ]);
 });
 
@@ -288,23 +288,23 @@ test("con service worker activo la notificación sale por registration.showNotif
   let tocada = 0;
   const mostrada = await mostrarNotificacion("Mensaje de Ana", {
     cuerpo: "hola",
-    etiqueta: "cozymov-mensaje-1",
+    etiqueta: "domisrous-mensaje-1",
     alHacerClic: () => (tocada += 1),
   });
 
   assert.equal(mostrada, true);
   assert.equal(creadas.length, 0, "no debe usar new Notification");
   assert.equal(mostradas[0].titulo, "Mensaje de Ana");
-  assert.equal(mostradas[0].tag, "cozymov-mensaje-1");
-  assert.deepEqual(mostradas[0].data, { tag: "cozymov-mensaje-1" });
+  assert.equal(mostradas[0].tag, "domisrous-mensaje-1");
+  assert.deepEqual(mostradas[0].data, { tag: "domisrous-mensaje-1" });
   assert.equal(mostradas[0].badge, "/icons/badge-96.png");
 
   // El service worker avisa del clic: se ejecuta la acción una sola vez.
   const sw = readFileSync(new URL("public/sw.js", raiz), "utf8");
   assert.ok(sw.includes(`"${MENSAJE_CLIC}"`), "sw.js y notificaciones.js deben usar el mismo mensaje");
-  for (const oyente of oyentesMensaje) oyente({ data: { tipo: MENSAJE_CLIC, tag: "cozymov-mensaje-1" } });
-  for (const oyente of oyentesMensaje) oyente({ data: { tipo: MENSAJE_CLIC, tag: "cozymov-mensaje-1" } });
-  for (const oyente of oyentesMensaje) oyente({ data: { tipo: "otro", tag: "cozymov-mensaje-1" } });
+  for (const oyente of oyentesMensaje) oyente({ data: { tipo: MENSAJE_CLIC, tag: "domisrous-mensaje-1" } });
+  for (const oyente of oyentesMensaje) oyente({ data: { tipo: MENSAJE_CLIC, tag: "domisrous-mensaje-1" } });
+  for (const oyente of oyentesMensaje) oyente({ data: { tipo: "otro", tag: "domisrous-mensaje-1" } });
   assert.equal(tocada, 1);
 });
 

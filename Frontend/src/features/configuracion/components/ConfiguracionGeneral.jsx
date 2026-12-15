@@ -40,7 +40,7 @@ export default function ConfiguracionGeneral() {
               aria-current={seccion === item.id ? "page" : undefined}
               onClick={() => setSeccion(item.id)}
             >
-              <span aria-hidden="true">{item.icono}</span> {item.label}
+              <i className={`bi ${item.icono}`} aria-hidden="true" /> {item.label}
             </button>
           ))}
         </nav>
