@@ -1,0 +1,46 @@
+# Blueprint de Render para la API de DomisRous (ASP.NET Core, Docker).
+# Render lo lee desde la raíz del repo: Dashboard > New > Blueprint > este repositorio.
+# Guía completa: Backend/README_RENDER.md
+services:
+  - type: web
+    name: domisrous-api
+    runtime: docker
+    # free se suspende tras 15 min sin tráfico y tarda ~1 min en despertar;
+    # para producción usa starter o superior.
+    plan: free
+    # Elige la región más cercana a tu proyecto de Supabase.
+    region: virginia
+    branch: Main
+    dockerContext: ./Backend
+    dockerfilePath: ./Backend/Dockerfile
+    healthCheckPath: /salud
+    # Solo se vuelve a desplegar cuando cambia el backend (no las pruebas ni el frontend).
+    buildFilter:
+      paths:
+        - Backend/**
+      ignoredPaths:
+        - Backend/Tests/**
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      # El plan free no tiene paso previo al despliegue: las migraciones se aplican al arrancar.
+      - key: Migraciones__AplicarAlIniciar
+        value: "true"
+      # Clave compartida con el frontend (Vercel): Render la genera; cópiala allí como INTERNAL_API_KEY.
+      - key: INTERNAL_API_KEY
+        generateValue: true
+      # Cadena de conexión del pooler de Supabase en modo sesión (puerto 5432), en formato Npgsql.
+      - key: ConnectionStrings__Supabase
+        sync: false
+      - key: Supabase__Url
+        sync: false
+      - key: Supabase__ServiceKey
+        sync: false
+      # Bucket privado de documentos de vehículos y bucket público de fotos de perfil.
+      - key: Supabase__Storage__Bucket
+        sync: false
+      - key: Supabase__Storage__BucketPerfiles
+        sync: false
+      # Origen público del frontend, p. ej. https://domisrous.vercel.app (sin / final).
+      - key: TiempoReal__OrigenesPermitidos
+        sync: false

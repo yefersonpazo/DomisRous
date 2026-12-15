@@ -1,0 +1,75 @@
+# Verificación de cada pull request y de cada cambio en Main.
+# Backend: compila, corre las pruebas y comprueba que todo cambio del modelo tiene su migración.
+# Frontend: lint, pruebas y build de producción.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [Main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (.NET)
+    runs-on: ubuntu-latest
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      # La fábrica de diseño de EF exige una cadena de conexión; dotnet-ef no se conecta con ella.
+      ConnectionStrings__Supabase: Host=localhost;Database=diseno;Username=diseno;Password=diseno
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restaurar dotnet-ef
+        run: dotnet tool restore
+
+      - name: Compilar
+        run: dotnet build Backend/Tests/Backend.Tests.csproj --configuration Release
+
+      - name: Pruebas
+        run: dotnet test Backend/Tests/Backend.Tests.csproj --configuration Release --no-build
+
+      - name: El modelo no tiene cambios sin migración
+        run: >
+          dotnet dotnet-ef migrations has-pending-model-changes
+          --project Backend/Backend.csproj --startup-project Backend/Backend.csproj
+          --configuration Release --no-build
+
+  frontend:
+    name: Frontend (Next.js)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Frontend/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Pruebas
+        run: npm test
+
+      - name: Build
+        run: npm run build

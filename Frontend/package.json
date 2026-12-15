@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --experimental-strip-types --experimental-test-module-mocks --test"
+    "test": "node --expose-gc --experimental-strip-types --experimental-test-module-mocks --test"
   },
   "dependencies": {
     "@microsoft/signalr": "^10.0.11",

@@ -136,9 +136,11 @@ if (!app.Environment.IsDevelopment() &&
         "TiempoReal:OrigenesPermitidos está vacío: ningún navegador podrá conectar al Hub y la aplicación usará solo HTTP.");
 }
 
-// En desarrollo, garantiza que la base configurada contiene también las tablas
-// añadidas por las migraciones. En producción deben aplicarse en el despliegue.
-if (app.Environment.IsDevelopment())
+// Aplica las migraciones pendientes al arrancar: siempre en desarrollo y, en producción,
+// solo si Migraciones:AplicarAlIniciar es true (Render, cuyo plan gratuito no tiene un
+// paso previo al despliegue). Con una sola instancia no hay carreras entre arranques.
+if (app.Environment.IsDevelopment() ||
+    app.Configuration.GetValue<bool>("Migraciones:AplicarAlIniciar"))
 {
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -198,6 +200,10 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+
+// Comprobación de salud para Render. Está fuera de /api para no exigir la clave interna
+// y no consulta la base: solo indica que el proceso responde.
+app.MapGet("/salud", () => Results.Ok(new { estado = "ok" }));
 
 // Solo WebSockets: el cliente conecta sin negociación, así que no hace falta abrir CORS
 // ni aceptar transportes de respaldo. Si el WebSocket no está disponible, la app sigue

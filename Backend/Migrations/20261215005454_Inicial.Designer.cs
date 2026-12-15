@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Backend.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261116023720_IdentidadExterna")]
-    partial class IdentidadExterna
+    [Migration("20261215005454_Inicial")]
+    partial class Inicial
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -24,35 +24,6 @@ namespace Backend.Migrations
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
-
-            modelBuilder.Entity("Backend.Models.Automovil", b =>
-                {
-                    b.Property<long>("IdVehiculo")
-                        .HasColumnType("bigint")
-                        .HasColumnName("id_vehiculo");
-
-                    b.Property<short>("NumeroPuertas")
-                        .HasColumnType("smallint")
-                        .HasColumnName("numero_puertas");
-
-                    b.HasKey("IdVehiculo");
-
-                    b.ToTable("automovil", null, t =>
-                        {
-                            t.HasCheckConstraint("ck_automovil_numero_puertas", "numero_puertas IN (2, 3, 4, 5)");
-                        });
-                });
-
-            modelBuilder.Entity("Backend.Models.Bicicleta", b =>
-                {
-                    b.Property<long>("IdVehiculo")
-                        .HasColumnType("bigint")
-                        .HasColumnName("id_vehiculo");
-
-                    b.HasKey("IdVehiculo");
-
-                    b.ToTable("bicicleta_electrica", (string)null);
-                });
 
             modelBuilder.Entity("Backend.Models.Calificacion", b =>
                 {
@@ -173,21 +144,61 @@ namespace Backend.Migrations
                     b.ToTable("Mensajes", (string)null);
                 });
 
-            modelBuilder.Entity("Backend.Models.Moto", b =>
+            modelBuilder.Entity("Backend.Models.Notificacion", b =>
                 {
-                    b.Property<long>("IdVehiculo")
+                    b.Property<long>("IdNotificacion")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("bigint")
-                        .HasColumnName("id_vehiculo");
+                        .HasColumnName("id_notificacion");
 
-                    b.Property<string>("Modalidad")
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("IdNotificacion"));
+
+                    b.Property<string>("Destino")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("destino");
+
+                    b.Property<DateTime>("Fecha")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("fecha");
+
+                    b.Property<int?>("IdActor")
+                        .HasColumnType("integer")
+                        .HasColumnName("id_actor");
+
+                    b.Property<int>("IdUsuario")
+                        .HasColumnType("integer")
+                        .HasColumnName("id_usuario");
+
+                    b.Property<long?>("IdViaje")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_viaje");
+
+                    b.Property<bool>("Leida")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("leida");
+
+                    b.Property<string>("Origen")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("origen");
+
+                    b.Property<string>("Tipo")
                         .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasColumnName("modalidad");
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("tipo");
 
-                    b.HasKey("IdVehiculo");
+                    b.HasKey("IdNotificacion");
 
-                    b.ToTable("moto", (string)null);
+                    b.HasIndex("IdUsuario", "Leida");
+
+                    b.ToTable("notificacion", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_notificacion_tipo", "tipo IN ('reserva-cancelada', 'viaje-cancelado')");
+                        });
                 });
 
             modelBuilder.Entity("Backend.Models.Preferencia", b =>
@@ -211,6 +222,140 @@ namespace Backend.Migrations
                     b.HasKey("IdUsuario");
 
                     b.ToTable("preferencia", (string)null);
+                });
+
+            modelBuilder.Entity("Backend.Models.Reporte", b =>
+                {
+                    b.Property<long>("IdReporte")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_reporte");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("IdReporte"));
+
+                    b.Property<string>("Descripcion")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("descripcion");
+
+                    b.Property<string>("Destino")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("destino");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("pendiente")
+                        .HasColumnName("estado");
+
+                    b.Property<DateTime>("FechaActualizacion")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("fecha_actualizacion");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("fecha_creacion");
+
+                    b.Property<DateTime?>("FechaViaje")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("fecha_viaje");
+
+                    b.Property<int>("IdReportado")
+                        .HasColumnType("integer")
+                        .HasColumnName("id_reportado");
+
+                    b.Property<int>("IdReportador")
+                        .HasColumnType("integer")
+                        .HasColumnName("id_reportador");
+
+                    b.Property<int?>("IdRevisor")
+                        .HasColumnType("integer")
+                        .HasColumnName("id_revisor");
+
+                    b.Property<long>("IdViaje")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_viaje");
+
+                    b.Property<string>("Motivo")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("motivo");
+
+                    b.Property<string>("NotaRevision")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("nota_revision");
+
+                    b.Property<string>("Origen")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("origen");
+
+                    b.Property<string>("RolReportado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("rol_reportado");
+
+                    b.HasKey("IdReporte");
+
+                    b.HasIndex("Estado");
+
+                    b.HasIndex("IdReportado");
+
+                    b.HasIndex("IdReportador");
+
+                    b.HasIndex("IdRevisor");
+
+                    b.HasIndex("IdViaje", "IdReportador", "IdReportado")
+                        .IsUnique();
+
+                    b.ToTable("reporte", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_reporte_distintos", "id_reportador <> id_reportado");
+
+                            t.HasCheckConstraint("ck_reporte_estado", "estado IN ('pendiente', 'en_revision', 'resuelto', 'rechazado', 'archivado')");
+
+                            t.HasCheckConstraint("ck_reporte_motivo", "motivo IN ('irrespetuoso', 'acoso', 'conduccion-imprudente', 'incumple-condiciones', 'dano-vehiculo', 'no-asistio', 'cancelacion-reiterada', 'informacion-falsa', 'sustancias', 'otro')");
+
+                            t.HasCheckConstraint("ck_reporte_rol", "rol_reportado IN ('conductor', 'pasajero')");
+                        });
+                });
+
+            modelBuilder.Entity("Backend.Models.ReporteEvidencia", b =>
+                {
+                    b.Property<long>("IdEvidencia")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_evidencia");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("IdEvidencia"));
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("content_type");
+
+                    b.Property<long>("IdReporte")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_reporte");
+
+                    b.Property<string>("Ruta")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("ruta");
+
+                    b.HasKey("IdEvidencia");
+
+                    b.HasIndex("IdReporte");
+
+                    b.ToTable("reporte_evidencia", (string)null);
                 });
 
             modelBuilder.Entity("Backend.Models.ReservaViaje", b =>
@@ -308,6 +453,15 @@ namespace Backend.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("compartir");
 
+                    b.Property<string>("Estado")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("pendiente")
+                        .HasColumnName("estado");
+
                     b.Property<DateTime>("FechaHora")
                         .HasColumnType("timestamp without time zone")
                         .HasColumnName("fecha_hora");
@@ -324,15 +478,23 @@ namespace Backend.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("id_usuario");
 
+                    b.Property<long?>("IdViaje")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_viaje");
+
                     b.Property<decimal?>("Presupuesto")
                         .HasColumnType("numeric(10,2)")
                         .HasColumnName("presupuesto");
 
                     b.HasKey("IdSolicitud");
 
+                    b.HasIndex("Estado");
+
                     b.HasIndex("IdRuta");
 
                     b.HasIndex("IdUsuario");
+
+                    b.HasIndex("IdViaje");
 
                     b.ToTable("solicitud", (string)null);
                 });
@@ -384,13 +546,22 @@ namespace Backend.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("Descripcion")
+                        .HasColumnType("text")
+                        .HasColumnName("descripcion");
+
                     b.Property<int>("Edad")
                         .HasColumnType("integer");
 
-                    b.Property<bool>("EmailVerificado")
+                    b.Property<bool>("EsAdministrador")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
-                        .HasDefaultValue(true);
+                        .HasDefaultValue(false)
+                        .HasColumnName("es_administrador");
+
+                    b.Property<string>("FotoPerfil")
+                        .HasColumnType("text")
+                        .HasColumnName("foto_perfil");
 
                     b.Property<string>("PrimerApellido")
                         .IsRequired()
@@ -434,27 +605,81 @@ namespace Backend.Migrations
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("IdVehiculo"));
 
                     b.Property<int>("Capacidad")
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("capacidad");
 
-                    b.Property<string>("Foto")
-                        .HasColumnType("text");
+                    b.Property<string>("EstadoVerificacion")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("pendiente")
+                        .HasColumnName("estado_verificacion");
+
+                    b.Property<DateTime?>("FechaRegistro")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("fecha_registro");
+
+                    b.Property<DateTime?>("FechaVerificacion")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("fecha_verificacion");
+
+                    b.Property<string>("FotoFrontal")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("foto_frontal");
+
+                    b.Property<string>("FotoLateral")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("foto_lateral");
 
                     b.Property<int>("IdUsuario")
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("id_usuario");
+
+                    b.Property<int?>("IdVerificador")
+                        .HasColumnType("integer")
+                        .HasColumnName("id_verificador");
+
+                    b.Property<string>("Marca")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("marca");
 
                     b.Property<string>("Modelo")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("modelo");
+
+                    b.Property<string>("NotaVerificacion")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("nota_verificacion");
 
                     b.Property<string>("Tipo")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("tipo");
 
                     b.HasKey("IdVehiculo");
 
+                    b.HasIndex("EstadoVerificacion");
+
                     b.HasIndex("IdUsuario");
 
-                    b.ToTable("vehiculo", (string)null);
+                    b.HasIndex("IdVerificador");
+
+                    b.ToTable("vehiculo", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_vehiculo_estado_verificacion", "estado_verificacion IN ('pendiente', 'aprobado', 'rechazado')");
+
+                            t.HasCheckConstraint("ck_vehiculo_tipo", "tipo IN ('automovil', 'moto', 'bicicleta_electrica')");
+                        });
+
+                    b.UseTptMappingStrategy();
                 });
 
             modelBuilder.Entity("Backend.Models.Viaje", b =>
@@ -489,22 +714,12 @@ namespace Backend.Migrations
                         .HasColumnType("timestamp without time zone")
                         .HasColumnName("fecha_hora_salida");
 
-                    b.Property<string>("IdConductor")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasColumnName("id_conductor");
-
                     b.Property<long?>("IdRuta")
                         .HasColumnType("bigint")
                         .HasColumnName("id_ruta");
 
                     b.Property<int>("IdUsuario")
                         .HasColumnType("integer");
-
-                    b.Property<long?>("IdVehiculo")
-                        .HasColumnType("bigint")
-                        .HasColumnName("id_vehiculo");
 
                     b.Property<string>("InformacionAdicional")
                         .HasMaxLength(500)
@@ -527,31 +742,151 @@ namespace Backend.Migrations
 
                     b.HasIndex("IdUsuario");
 
-                    b.HasIndex("IdVehiculo");
-
                     b.ToTable("viaje", (string)null);
                 });
 
             modelBuilder.Entity("Backend.Models.Automovil", b =>
                 {
-                    b.HasOne("Backend.Models.Vehiculo", "Vehiculo")
-                        .WithOne("Automovil")
-                        .HasForeignKey("Backend.Models.Automovil", "IdVehiculo")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                    b.HasBaseType("Backend.Models.Vehiculo");
 
-                    b.Navigation("Vehiculo");
+                    b.Property<string>("DocSoat")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("doc_soat");
+
+                    b.Property<string>("DocTecnomecanica")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("doc_tecnomecanica");
+
+                    b.Property<string>("FotoLicencia")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("foto_licencia");
+
+                    b.Property<string>("FotoPlaca")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("foto_placa");
+
+                    b.Property<short>("NumeroPuertas")
+                        .HasColumnType("smallint")
+                        .HasColumnName("numero_puertas");
+
+                    b.Property<string>("Placa")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("placa");
+
+                    b.ToTable("automovil", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_vehiculo_estado_verificacion", "estado_verificacion IN ('pendiente', 'aprobado', 'rechazado')");
+
+                            t.HasCheckConstraint("ck_vehiculo_tipo", "tipo IN ('automovil', 'moto', 'bicicleta_electrica')");
+
+                            t.HasCheckConstraint("ck_automovil_numero_puertas", "numero_puertas IN (2, 3, 4, 5)");
+                        });
                 });
 
-            modelBuilder.Entity("Backend.Models.Bicicleta", b =>
+            modelBuilder.Entity("Backend.Models.BicicletaElectrica", b =>
                 {
-                    b.HasOne("Backend.Models.Vehiculo", "Vehiculo")
-                        .WithOne("Bicicleta")
-                        .HasForeignKey("Backend.Models.Bicicleta", "IdVehiculo")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                    b.HasBaseType("Backend.Models.Vehiculo");
 
-                    b.Navigation("Vehiculo");
+                    b.Property<decimal?>("CapacidadPeso")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)")
+                        .HasColumnName("capacidad_peso");
+
+                    b.Property<bool>("CapacidadVehicular")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("capacidad_vehicular");
+
+                    b.Property<bool>("Casco")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("casco");
+
+                    b.Property<bool>("Chaleco")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("chaleco");
+
+                    b.Property<bool>("Luces")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("luces");
+
+                    b.Property<string>("NumeroSerie")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("numero_serie");
+
+                    b.Property<decimal?>("VelocidadMaxima")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("velocidad_maxima");
+
+                    b.HasIndex("NumeroSerie")
+                        .IsUnique();
+
+                    b.ToTable("bicicleta_electrica", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_vehiculo_estado_verificacion", "estado_verificacion IN ('pendiente', 'aprobado', 'rechazado')");
+
+                            t.HasCheckConstraint("ck_vehiculo_tipo", "tipo IN ('automovil', 'moto', 'bicicleta_electrica')");
+
+                            t.HasCheckConstraint("ck_bicicleta_electrica_capacidad_peso", "capacidad_peso > 0");
+
+                            t.HasCheckConstraint("ck_bicicleta_electrica_velocidad_maxima", "velocidad_maxima > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Backend.Models.Moto", b =>
+                {
+                    b.HasBaseType("Backend.Models.Vehiculo");
+
+                    b.Property<string>("DocSoat")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("doc_soat");
+
+                    b.Property<string>("DocTecnomecanica")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("doc_tecnomecanica");
+
+                    b.Property<string>("FotoLicencia")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("foto_licencia");
+
+                    b.Property<string>("FotoPlaca")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("foto_placa");
+
+                    b.Property<string>("Modalidad")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("modalidad");
+
+                    b.Property<string>("Placa")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("placa");
+
+                    b.ToTable("moto", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_vehiculo_estado_verificacion", "estado_verificacion IN ('pendiente', 'aprobado', 'rechazado')");
+
+                            t.HasCheckConstraint("ck_vehiculo_tipo", "tipo IN ('automovil', 'moto', 'bicicleta_electrica')");
+                        });
                 });
 
             modelBuilder.Entity("Backend.Models.Calificacion", b =>
@@ -611,15 +946,15 @@ namespace Backend.Migrations
                     b.Navigation("Receptor");
                 });
 
-            modelBuilder.Entity("Backend.Models.Moto", b =>
+            modelBuilder.Entity("Backend.Models.Notificacion", b =>
                 {
-                    b.HasOne("Backend.Models.Vehiculo", "Vehiculo")
-                        .WithOne("Moto")
-                        .HasForeignKey("Backend.Models.Moto", "IdVehiculo")
+                    b.HasOne("Backend.Models.Usuarios", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("IdUsuario")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("Vehiculo");
+                    b.Navigation("Usuario");
                 });
 
             modelBuilder.Entity("Backend.Models.Preferencia", b =>
@@ -631,6 +966,43 @@ namespace Backend.Migrations
                         .IsRequired();
 
                     b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("Backend.Models.Reporte", b =>
+                {
+                    b.HasOne("Backend.Models.Usuarios", "Reportado")
+                        .WithMany()
+                        .HasForeignKey("IdReportado")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Backend.Models.Usuarios", "Reportador")
+                        .WithMany()
+                        .HasForeignKey("IdReportador")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Backend.Models.Usuarios", "Revisor")
+                        .WithMany()
+                        .HasForeignKey("IdRevisor")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Reportado");
+
+                    b.Navigation("Reportador");
+
+                    b.Navigation("Revisor");
+                });
+
+            modelBuilder.Entity("Backend.Models.ReporteEvidencia", b =>
+                {
+                    b.HasOne("Backend.Models.Reporte", "Reporte")
+                        .WithMany("Evidencias")
+                        .HasForeignKey("IdReporte")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Reporte");
                 });
 
             modelBuilder.Entity("Backend.Models.ReservaViaje", b =>
@@ -666,9 +1038,16 @@ namespace Backend.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Backend.Models.Viaje", "Viaje")
+                        .WithMany()
+                        .HasForeignKey("IdViaje")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Ruta");
 
                     b.Navigation("Usuario");
+
+                    b.Navigation("Viaje");
                 });
 
             modelBuilder.Entity("Backend.Models.TelefonoUsuario", b =>
@@ -690,7 +1069,14 @@ namespace Backend.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Backend.Models.Usuarios", "Verificador")
+                        .WithMany()
+                        .HasForeignKey("IdVerificador")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Usuario");
+
+                    b.Navigation("Verificador");
                 });
 
             modelBuilder.Entity("Backend.Models.Viaje", b =>
@@ -706,16 +1092,41 @@ namespace Backend.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Backend.Models.Vehiculo", "Vehiculo")
-                        .WithMany("Viajes")
-                        .HasForeignKey("IdVehiculo")
-                        .OnDelete(DeleteBehavior.SetNull);
-
                     b.Navigation("Ruta");
 
                     b.Navigation("Usuario");
+                });
 
-                    b.Navigation("Vehiculo");
+            modelBuilder.Entity("Backend.Models.Automovil", b =>
+                {
+                    b.HasOne("Backend.Models.Vehiculo", null)
+                        .WithOne()
+                        .HasForeignKey("Backend.Models.Automovil", "IdVehiculo")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Backend.Models.BicicletaElectrica", b =>
+                {
+                    b.HasOne("Backend.Models.Vehiculo", null)
+                        .WithOne()
+                        .HasForeignKey("Backend.Models.BicicletaElectrica", "IdVehiculo")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Backend.Models.Moto", b =>
+                {
+                    b.HasOne("Backend.Models.Vehiculo", null)
+                        .WithOne()
+                        .HasForeignKey("Backend.Models.Moto", "IdVehiculo")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Backend.Models.Reporte", b =>
+                {
+                    b.Navigation("Evidencias");
                 });
 
             modelBuilder.Entity("Backend.Models.ReservaViaje", b =>
@@ -743,17 +1154,6 @@ namespace Backend.Migrations
                     b.Navigation("Telefonos");
 
                     b.Navigation("Vehiculos");
-
-                    b.Navigation("Viajes");
-                });
-
-            modelBuilder.Entity("Backend.Models.Vehiculo", b =>
-                {
-                    b.Navigation("Automovil");
-
-                    b.Navigation("Bicicleta");
-
-                    b.Navigation("Moto");
 
                     b.Navigation("Viajes");
                 });
