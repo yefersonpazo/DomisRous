@@ -4,15 +4,13 @@
 import { createHmac } from "node:crypto";
 import { jwtVerify, SignJWT } from "jose";
 
-/** Único dominio con el que se puede crear una cuenta usando Google. */
-export const DOMINIO_REGISTRO_GOOGLE = "unicesar.edu.co";
 export const COOKIE_REGISTRO_GOOGLE = "google_registro";
 export const DURACION_REGISTRO_GOOGLE_SEGUNDOS = 60 * 15;
 
 const ALGORITMO = "HS256";
 const AUDIENCIA = "cozymov:registro-google";
 const LONGITUD_MINIMA_SECRETO = 32;
-const FORMATO_CORREO = /^[^\s@]+@[^\s@]+$/;
+const FORMATO_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export type RegistroGooglePendiente = {
   sub: string;
@@ -22,17 +20,12 @@ export type RegistroGooglePendiente = {
 };
 
 /**
- * Indica si el correo pertenece exactamente al dominio admitido (sin
- * subdominios ni sufijos como "unicesar.edu.co.otro.com").
+ * Indica si el correo tiene un formato válido. Se admite cualquier dominio.
  * @param correo Correo que Google devolvió.
  * @returns Si con ese correo se puede crear una cuenta con Google.
  */
 export function esCorreoRegistroGoogle(correo: string): boolean {
-  const normalizado = correo.trim().toLowerCase();
-  return (
-    FORMATO_CORREO.test(normalizado) &&
-    normalizado.endsWith(`@${DOMINIO_REGISTRO_GOOGLE}`)
-  );
+  return FORMATO_CORREO.test(correo.trim().toLowerCase());
 }
 
 /**

@@ -26,7 +26,7 @@ autorizados". Si usas también `www`, agrégalo igual y redirige uno al otro.
 
 El flujo pide los scopes `openid`, `email` y `profile` (no sensibles; en la
 pantalla de consentimiento basta con tenerlos listados). Con Google también se
-puede crear una cuenta, pero solo con correos `@unicesar.edu.co`: la identidad
+puede crear una cuenta con cualquier correo que Google haya verificado: la identidad
 pendiente viaja en la cookie `google_registro`, firmada con una clave derivada
 de `SESSION_SECRET`. No requiere variables nuevas.
 

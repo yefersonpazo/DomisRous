@@ -63,7 +63,7 @@ export default function CompletarRegistroGoogle({ correo, nombres }) {
             manejarTeclado={manejarTeclado}
           />
           <div className="col-md-6">
-            <label htmlFor="correo-google" className="form-label">Correo Institucional</label>
+            <label htmlFor="correo-google" className="form-label">Correo electrónico</label>
             <input
               id="correo-google"
               type="email"
