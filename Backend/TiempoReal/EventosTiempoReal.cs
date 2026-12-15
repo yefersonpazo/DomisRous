@@ -65,3 +65,29 @@ public static class MotivoViaje
     /// <summary>El viaje se borró junto con sus reservas.</summary>
     public const string ViajeEliminado = "viaje-eliminado";
 }
+
+/// <summary>
+/// Cambió un pedido de domicilio que le concierne al destinatario (lo pidió, lo lleva, está
+/// conectado como domiciliario y el pedido entra o sale de la lista de disponibles, o es
+/// administrador). Como <see cref="ViajeActualizadoEvento"/>, no trae los datos del pedido: el
+/// cliente los vuelve a pedir por HTTP, donde se aplica la autorización de siempre.
+/// </summary>
+public sealed record PedidoActualizadoEvento(
+    int Version,
+    string Motivo,
+    long IdPedido,
+    int? IdActor = null);
+
+/// <summary>Valores de <see cref="PedidoActualizadoEvento.Motivo"/>.</summary>
+public static class MotivoPedido
+{
+    public const string Creado = "creado";
+    public const string Aceptado = "aceptado";
+    public const string Recogido = "recogido";
+    public const string Entregado = "entregado";
+    public const string Liberado = "liberado";
+    public const string Cancelado = "cancelado";
+    public const string Calificado = "calificado";
+    /// <summary>La central asignó o reasignó el repartidor.</summary>
+    public const string Asignado = "asignado";
+}

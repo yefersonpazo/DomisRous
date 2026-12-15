@@ -7,7 +7,7 @@ import { obtenerServicioPedidos } from "../servicios";
 
 /**
  * Ejecuta una consulta al servicio y la repite cada vez que los datos cambian
- * (en esta pestaña, en otra o por la simulación).
+ * (por tiempo real, en esta pestaña o al volver a ella).
  * @template T
  * @param {string|null} clave Identifica la consulta; si cambia, se vuelve a cargar. null = no consultar.
  * @param {(servicio: ReturnType<typeof obtenerServicioPedidos>) => Promise<T>} leer Consulta.
@@ -61,28 +61,7 @@ export function useCatalogoBarrios() {
   return useConsultaPedidos("catalogo", (s) => s.catalogoBarrios());
 }
 
-/**
- * Hace avanzar la simulación mientras la app está abierta y visible.
- * Se monta una vez, en el armazón de la plataforma.
- * @param {number} [cadaMs] Intervalo entre pasos.
- */
-export function useSimulacionPedidos(cadaMs = 2000) {
-  useEffect(() => {
-    const servicio = obtenerServicioPedidos();
-    const paso = () => {
-      if (document.visibilityState === "visible") void servicio.simular().catch(() => {});
-    };
-    paso();
-    const intervalo = window.setInterval(paso, cadaMs);
-    document.addEventListener("visibilitychange", paso);
-    return () => {
-      window.clearInterval(intervalo);
-      document.removeEventListener("visibilitychange", paso);
-    };
-  }, [cadaMs]);
-}
-
-/** Hora actual que se refresca sola (para cronómetros y para mover al domiciliario en el mapa). */
+/** Hora actual que se refresca sola (para cronómetros). */
 export function useAhora(cadaMs = 1000) {
   const [ahora, setAhora] = useState(() => Date.now());
   useEffect(() => {

@@ -9,7 +9,6 @@ import { obtenerServicioPedidos } from "../../pedidos/servicios";
 import SelectorBarrio from "../../pedidos/components/SelectorBarrio";
 import { celularInternacional, correoValido } from "../dominio/contacto";
 import { CANALES, METODOS_PAGO, aplicarCupon, normalizarCodigo } from "../dominio/operacion";
-import { obtenerServicioCentral } from "../servicios";
 import { useAccionCentral } from "../hooks/useDatosCentral";
 import { Avisos, Encabezado } from "./Comunes";
 
@@ -138,44 +137,28 @@ export default function NuevoPedidoCentral({ ctx }) {
       return;
     }
 
-    const creado = await accion.ejecutar(async () => {
-      const servicioCentral = obtenerServicioCentral();
-      let idCliente = cliente.id;
-      if (!idCliente && guardarCliente) {
-        const nuevo = await servicioCentral.guardarCliente({
-          nombre: cliente.nombre,
-          telefono: cliente.telefono,
-          correo: cliente.correo,
-          barrio: entrega.barrio,
-          direccion: entrega.direccion,
-        });
-        idCliente = nuevo.id;
-      }
-      const pedido = await obtenerServicioPedidos().crearComoCentral(
-        completo,
-        { id: idCliente || `tel-${celularInternacional(cliente.telefono)}`, nombre: cliente.nombre.trim() },
-        { canal },
-      );
-      const todoVerificado = verificado.productos && verificado.direccion && verificado.pago;
-      await servicioCentral.actualizarOperacion(
-        pedido.id,
-        {
+    // Un solo envío: el servidor valida, calcula la tarifa y el descuento del cupón, guarda el
+    // cliente si se pidió y deja el pedido con sus datos de operación.
+    const creado = await accion.ejecutar(
+      () =>
+        obtenerServicioPedidos().registrarComoCentral({
+          borrador: completo,
           canal,
-          cliente: { nombre: cliente.nombre.trim(), telefono: celularInternacional(cliente.telefono).slice(2), correo: cliente.correo.trim() },
-          comercioId: comercioId || null,
+          cliente: {
+            id: cliente.id ? Number(cliente.id) : null,
+            nombre: cliente.nombre.trim(),
+            telefono: celularInternacional(cliente.telefono),
+            correo: cliente.correo.trim(),
+          },
+          guardarCliente: !cliente.id && guardarCliente,
+          comercioId: comercioId ? Number(comercioId) : null,
           productos: productos.trim().slice(0, 1000),
-          preparacion: comercioId ? "por_confirmar" : null,
           verificado,
-          confirmadoEn: todoVerificado ? Date.now() : null,
           metodoPago: metodo,
-          estadoPago: "pendiente",
           cupon: resultadoCupon?.valido ? cupon.codigo : null,
-          descuento,
-        },
-        `Pedido ${pedido.codigo} registrado (${CANALES.find((c) => c.id === canal)?.etiqueta})`,
-      );
-      return pedido;
-    }, "Pedido registrado.");
+        }),
+      "Pedido registrado.",
+    );
 
     if (creado?.id) {
       setBorrador(borradorVacio("paquete"));

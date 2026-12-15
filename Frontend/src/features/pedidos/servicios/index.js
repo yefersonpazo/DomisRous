@@ -1,8 +1,10 @@
-// Instancia única del servicio de pedidos en el navegador.
-// Cuando exista la API de pedidos (fase 2), aquí se cambia la implementación simulada por la real.
+// Instancia única del servicio de pedidos en el navegador. Los datos vienen de la API.
+import { obtenerGestorTiempoReal } from "../../../lib/tiempoReal/gestor.js";
+import { crearAvisosCambios } from "./api.js";
 import { crearServicioPedidos } from "./servicioPedidos.js";
 
 let servicio = null;
+let avisos = null;
 let catalogo = null;
 
 /** Descarga una vez el catálogo `{ "BARRIO": [lat, lng] }` servido en /barrios-coordenadas.json. */
@@ -21,15 +23,18 @@ export async function cargarCatalogoBarrios() {
   return catalogo;
 }
 
+/** Avisos de cambios compartidos por los servicios de pedidos y de la central (una sola consulta periódica). */
+export function obtenerAvisosCambios() {
+  if (typeof window === "undefined") throw new Error("Los avisos solo funcionan en el navegador.");
+  avisos ??= crearAvisosCambios({ ventana: window, documento: document, obtenerGestor: obtenerGestorTiempoReal });
+  return avisos;
+}
+
 /** Servicio de pedidos del navegador (solo en componentes cliente, dentro de efectos o eventos). */
 export function obtenerServicioPedidos() {
   if (typeof window === "undefined") {
     throw new Error("El servicio de pedidos solo funciona en el navegador.");
   }
-  servicio ??= crearServicioPedidos({
-    almacenamiento: window.localStorage,
-    ventana: window,
-    cargarCatalogo: cargarCatalogoBarrios,
-  });
+  servicio ??= crearServicioPedidos({ cargarCatalogo: cargarCatalogoBarrios, avisos: obtenerAvisosCambios() });
   return servicio;
 }

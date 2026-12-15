@@ -79,14 +79,10 @@ export default function DetallePedidoCentral({ pedido, ctx, onCerrar }) {
   const canal = canalDe(pedido);
   const sugeridos = abierto && pedido.estado !== ESTADOS.EN_CAMINO ? sugerirRepartidores(pedido, central.repartidores, { pedidos, catalogo }) : [];
 
-  const anotar = (texto) => servicioCentral.registrar(texto, pedido.codigo);
-
   async function asignar(r) {
     const datosRepartidor = repartidorParaPedido(r);
-    await accion.ejecutar(async () => {
-      await servicioPedidos.asignarComoCentral(pedido.id, datosRepartidor);
-      await anotar(`${pedido.domiciliario ? "Pedido reasignado" : "Pedido asignado"} a ${datosRepartidor.nombre}`);
-    }, `Asignado a ${datosRepartidor.nombre}. Escríbele por WhatsApp para confirmar.`);
+    // El servidor anota la asignación (y las demás acciones) en la bitácora.
+    await accion.ejecutar(() => servicioPedidos.asignarComoCentral(pedido.id, datosRepartidor), `Asignado a ${datosRepartidor.nombre}. Escríbele por WhatsApp para confirmar.`);
     setVerTodos(false);
   }
 
@@ -96,15 +92,12 @@ export default function DetallePedidoCentral({ pedido, ctx, onCerrar }) {
       return;
     }
     const textos = {
-      [ACCIONES.RECOGER]: ["Marcado como recogido", "El pedido va en camino."],
-      [ACCIONES.ENTREGAR]: ["Marcado como entregado", "Entregado. Verifica la entrega con el cliente en «Entregas y satisfacción»."],
-      [ACCIONES.LIBERAR]: ["Repartidor retirado del pedido", "El pedido volvió a «sin repartidor»."],
-      [ACCIONES.CANCELAR]: ["Pedido cancelado", "Pedido cancelado. Avísale al cliente."],
+      [ACCIONES.RECOGER]: "El pedido va en camino.",
+      [ACCIONES.ENTREGAR]: "Entregado. Verifica la entrega con el cliente en «Entregas y satisfacción».",
+      [ACCIONES.LIBERAR]: "El pedido volvió a «sin repartidor».",
+      [ACCIONES.CANCELAR]: "Pedido cancelado. Avísale al cliente.",
     };
-    const ok = await accion.ejecutar(async () => {
-      await servicioPedidos.accionComoCentral(pedido.id, tipo, motivo.trim());
-      await anotar(`${textos[tipo][0]}${tipo === ACCIONES.CANCELAR ? `: ${motivo.trim()}` : ""}`);
-    }, textos[tipo][1]);
+    const ok = await accion.ejecutar(() => servicioPedidos.accionComoCentral(pedido.id, tipo, motivo.trim()), textos[tipo]);
     if (ok) {
       setMotivo("");
       setPidiendoMotivo(false);
@@ -228,7 +221,6 @@ export default function DetallePedidoCentral({ pedido, ctx, onCerrar }) {
               <>
                 <p className="mb-1">
                   <strong>{repartidor.nombre}</strong> · <span className="texto-secundario">{pedido.domiciliario.vehiculo}</span>
-                  {pedido.domiciliario.simulado && <span className="badge text-bg-light border ms-1">Demostración</span>}
                 </p>
                 <Mensajero
                   key={`r-${pedido.estado}-${repartidor.id}`}
@@ -378,7 +370,7 @@ export default function DetallePedidoCentral({ pedido, ctx, onCerrar }) {
                   () =>
                     servicioCentral.actualizarOperacion(
                       pedido.id,
-                      { metodoPago: pago.metodo, estadoPago: pago.estado, referenciaPago: pago.referencia.trim(), pagoActualizadoEn: Date.now() },
+                      { metodoPago: pago.metodo, estadoPago: pago.estado, referenciaPago: pago.referencia.trim() },
                       `Pago de ${pedido.codigo}: ${pago.estado}`,
                     ),
                   "Pago guardado.",

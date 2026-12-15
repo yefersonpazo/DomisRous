@@ -9,7 +9,6 @@ import { obtenerServicioPedidos } from "../../pedidos/servicios";
 import { useAccionPedido, useCatalogoBarrios, usePedido } from "../../pedidos/hooks/usePedidos";
 import SelectorBarrio from "../../pedidos/components/SelectorBarrio";
 import MapaPedidoDiferido from "../../pedidos/components/MapaPedidoDiferido";
-import { AvisoDemostracion } from "../../pedidos/components/PiezasPedido";
 
 const PASOS = [
   { id: "que", titulo: "¿Qué llevamos?" },
@@ -404,7 +403,6 @@ export default function NuevoPedido({ usuario, parametro, onCreado, onCancelar }
                 <p role="status">Calculando tarifa…</p>
               )}
             </div>
-            <AvisoDemostracion />
           </section>
         )}
 

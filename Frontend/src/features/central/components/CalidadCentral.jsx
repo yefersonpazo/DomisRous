@@ -47,7 +47,7 @@ function Verificar({ pedido, operacion, repartidores, onListo }) {
           const ok = await accion.ejecutar(() =>
             obtenerServicioCentral().actualizarOperacion(
               pedido.id,
-              { entregaVerificada: { fecha: Date.now(), satisfaccion, completo, comentario: comentario.trim().slice(0, 300) } },
+              { entregaVerificada: { satisfaccion, completo, comentario: comentario.trim().slice(0, 300) } },
               `Entrega ${pedido.codigo} verificada (${satisfaccion}/5)`,
             ),
           );

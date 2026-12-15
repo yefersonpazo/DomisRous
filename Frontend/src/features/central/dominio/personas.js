@@ -54,6 +54,5 @@ export function repartidorParaPedido(r) {
     vehiculo: vehiculo || "Moto",
     telefono: r.telefono || "",
     calificacion: Number.isFinite(r.calificacion) ? r.calificacion : null,
-    simulado: Boolean(r.simulado),
   };
 }

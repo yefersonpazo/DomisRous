@@ -6,7 +6,7 @@ import { sincronizarIdSesion } from "../../../hooks/useSessionUserId";
 import { PerfilProvider, usePerfil } from "../../configuracion/context/PerfilContext";
 import { useEsAdministrador } from "../../administracion/hooks/useEsAdministrador";
 import { useAvisosMensajes } from "../../mensajes/hooks/useAvisosMensajes";
-import { useConsultaPedidos, useSimulacionPedidos } from "../../pedidos/hooks/usePedidos";
+import { useConsultaPedidos } from "../../pedidos/hooks/usePedidos";
 import { estaActivo } from "../../pedidos/dominio/estados";
 import { useVerificacionDomiciliario, descripcionVehiculo } from "../../vehiculo/hooks/useVerificacionDomiciliario";
 import MensajesView from "../../mensajes/components/MensajesView";
@@ -40,8 +40,6 @@ function Plataforma({ usuarioActualId }) {
   const verificacion = useVerificacionDomiciliario();
   const usuario = { id: String(usuarioActualId), nombre: perfil.nombre };
   const domiciliario = { ...usuario, vehiculo: descripcionVehiculo(verificacion.vehiculo) || "Moto" };
-
-  useSimulacionPedidos();
 
   // El modo se guarda en el dispositivo (y puede cambiar desde otra pestaña): si la vista
   // abierta es del otro modo, se pasa a la vista inicial del modo actual.

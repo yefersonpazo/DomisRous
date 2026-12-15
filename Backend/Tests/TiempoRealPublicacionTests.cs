@@ -28,6 +28,9 @@ internal sealed class NotificadorDePrueba : INotificadorTiempoReal
     public void PublicarViajeActualizado(ViajeActualizadoEvento evento, IEnumerable<int> destinatarios) =>
         Registrar(evento, destinatarios.Distinct().Order().ToArray());
 
+    public void PublicarPedidoActualizado(PedidoActualizadoEvento evento, IEnumerable<int> destinatarios) =>
+        Registrar(evento, destinatarios.Distinct().Order().ToArray());
+
     private void Registrar(object evento, int[] destinatarios)
     {
         AlPublicar?.Invoke();

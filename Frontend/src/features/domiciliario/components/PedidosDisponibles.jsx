@@ -6,7 +6,7 @@ import { TAMANOS, formatearDistancia, pesos } from "../../pedidos/dominio/tarifa
 import { nombreBarrio } from "../../pedidos/dominio/geo";
 import { useAccionPedido, useAhora, useConsultaPedidos } from "../../pedidos/hooks/usePedidos";
 import { escaparHtml } from "../../pedidos/utils/html";
-import { AvisoDemostracion, EstadoVacio, TarjetaPedido } from "../../pedidos/components/PiezasPedido";
+import { EstadoVacio, TarjetaPedido } from "../../pedidos/components/PiezasPedido";
 
 /**
  * @param {{domiciliario: {id: string, nombre: string, vehiculo: string}, onIrAEntrega: () => void}} props
@@ -110,7 +110,6 @@ export default function PedidosDisponibles({ domiciliario, onIrAEntrega }) {
               ))}
             </div>
           )}
-          <AvisoDemostracion />
         </section>
       )}
     </div>

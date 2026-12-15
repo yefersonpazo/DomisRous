@@ -177,16 +177,3 @@ export function EstadoVacio({ icono, titulo, texto, accion }) {
     </div>
   );
 }
-
-/** Aviso de que los pedidos son una simulación mientras se construye el backend. */
-export function AvisoDemostracion() {
-  return (
-    <p className="aviso-demo">
-      <i className="bi bi-info-circle" aria-hidden="true" />
-      <span>
-        <strong>Modo demostración.</strong> Los pedidos y domiciliarios de esta sección son simulados y se guardan solo en este
-        dispositivo.
-      </span>
-    </p>
-  );
-}

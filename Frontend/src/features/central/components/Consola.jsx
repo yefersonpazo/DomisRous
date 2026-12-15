@@ -3,7 +3,7 @@
 // Consola de la central: menú lateral, barra con el estado de la verificación y la sección activa.
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { useAhora, useSimulacionPedidos } from "../../pedidos/hooks/usePedidos";
+import { useAhora } from "../../pedidos/hooks/usePedidos";
 import { estaActivo } from "../../pedidos/dominio/estados";
 import { alertasDePedido } from "../dominio/operacion";
 import { SECCIONES } from "../constants/secciones";
@@ -32,15 +32,13 @@ function restante(ms) {
 /**
  * @param {{usuarioId: string, nombre: string, expira: number, maximo: number, onBloquear: () => void, onCaducada: () => void}} props
  */
-export default function Consola({ usuarioId, nombre, expira, maximo, onBloquear }) {
+export default function Consola({ usuarioId, nombre, expira, maximo, onBloquear, onCaducada }) {
   const [seccion, setSeccion] = useState("tablero");
   const [pedidoAbierto, setPedidoAbierto] = useState(null);
   const [menuAbierto, setMenuAbierto] = useState(false);
-  const datos = useDatosCentral();
+  // Si el servidor responde que la central está bloqueada (p. ej. por inactividad), se pide verificar de nuevo.
+  const datos = useDatosCentral({ onBloqueada: onCaducada });
   const ahora = useAhora(1000);
-
-  // El mundo simulado avanza mientras la central está abierta (repartidores de demostración).
-  useSimulacionPedidos();
 
   const alertas = useMemo(
     () => datos.pedidos.filter((p) => estaActivo(p.estado) && alertasDePedido(p, ahora).length > 0).length,

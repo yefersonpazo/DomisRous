@@ -22,6 +22,23 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Notificacion> Notificaciones => Set<Notificacion>();
     public DbSet<Reporte> Reportes => Set<Reporte>();
     public DbSet<ReporteEvidencia> ReporteEvidencias => Set<ReporteEvidencia>();
+
+    // Domicilios.
+    public DbSet<Pedido> Pedidos => Set<Pedido>();
+    public DbSet<PedidoHistorial> PedidosHistorial => Set<PedidoHistorial>();
+    public DbSet<PedidoOperacion> PedidosOperacion => Set<PedidoOperacion>();
+    public DbSet<DisponibilidadDomiciliario> DisponibilidadesDomiciliario => Set<DisponibilidadDomiciliario>();
+
+    // Central de domicilios.
+    public DbSet<Repartidor> Repartidores => Set<Repartidor>();
+    public DbSet<RepartidorDocumento> RepartidorDocumentos => Set<RepartidorDocumento>();
+    public DbSet<ClienteCentral> ClientesCentral => Set<ClienteCentral>();
+    public DbSet<Comercio> Comercios => Set<Comercio>();
+    public DbSet<Cupon> Cupones => Set<Cupon>();
+    public DbSet<Reclamo> Reclamos => Set<Reclamo>();
+    public DbSet<ReclamoNota> ReclamoNotas => Set<ReclamoNota>();
+    public DbSet<NotificacionCentral> NotificacionesCentral => Set<NotificacionCentral>();
+    public DbSet<BitacoraCentral> BitacoraCentral => Set<BitacoraCentral>();
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

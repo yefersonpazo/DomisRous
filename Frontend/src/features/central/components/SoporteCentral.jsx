@@ -96,7 +96,7 @@ function DetalleReclamo({ reclamo, onCerrar, onAbrirPedido }) {
       setNota("");
     }, aviso);
   return (
-    <Modal titulo={`Reclamo ${reclamo.id.toUpperCase()}`} onCerrar={onCerrar}>
+    <Modal titulo={`Reclamo #${reclamo.id}`} onCerrar={onCerrar}>
       <Avisos error={accion.error} aviso={accion.aviso} />
       <div className="d-flex flex-wrap gap-2 mb-2">
         <span className={`badge ${claseDe(ESTADOS_RECLAMO, reclamo.estado)}`}>{etiquetaDe(ESTADOS_RECLAMO, reclamo.estado)}</span>

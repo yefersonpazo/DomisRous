@@ -19,6 +19,13 @@
     <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="10.3.1" />
   </ItemGroup>
 
+  <!-- Barrios de Valledupar con coordenadas: copia de Frontend/public/barrios-coordenadas.json
+       (una prueba comprueba que son iguales). El servidor calcula con él distancias y tarifas. -->
+  <ItemGroup>
+    <Content Remove="Data/Recursos/**" />
+    <EmbeddedResource Include="Data/Recursos/barrios-coordenadas.json" LogicalName="Backend.barrios-coordenadas.json" />
+  </ItemGroup>
+
   <!-- Las pruebas no forman parte de la API; necesitan su propio proyecto con xUnit. -->
   <ItemGroup>
     <Compile Remove="Tests/**" />

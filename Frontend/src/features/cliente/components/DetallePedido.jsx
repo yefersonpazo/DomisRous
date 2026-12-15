@@ -113,7 +113,6 @@ export default function DetallePedido({ idPedido, usuario, onRepetir, onVolver }
   const activo = estaActivo(pedido.estado);
   const puedeCancelar = pedido.estado === ESTADOS.BUSCANDO || pedido.estado === ESTADOS.ASIGNADO;
   const pago = METODOS_PAGO.find((metodo) => metodo.id === pedido.pago);
-  const enRuta = pedido.estado === ESTADOS.ASIGNADO || pedido.estado === ESTADOS.EN_CAMINO;
 
   async function cancelar() {
     const respuesta = await Swal.fire({
@@ -160,7 +159,7 @@ export default function DetallePedido({ idPedido, usuario, onRepetir, onVolver }
       <div className="detalle-rejilla">
         <div className="detalle-principal">
           <div className="tarjeta-seccion sin-relleno">
-            <MapaPedidoDiferido pedido={pedido} seguir={enRuta} alto={280} />
+            <MapaPedidoDiferido pedido={pedido} alto={280} />
           </div>
 
           {pedido.domiciliario && activo && (
@@ -255,11 +254,6 @@ export default function DetallePedido({ idPedido, usuario, onRepetir, onVolver }
               </button>
             )}
           </div>
-          {pedido.domiciliario?.simulado && (
-            <p className="aviso-demo-mini">
-              <i className="bi bi-info-circle" aria-hidden="true" /> Modo demostración: el domiciliario y su recorrido son simulados.
-            </p>
-          )}
         </aside>
       </div>
     </div>
