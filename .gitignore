@@ -35,3 +35,6 @@ Pr_Cozymov/
 # Boveda local de Obsidian
 Tablas_ccozy/
 Obsidian/
+
+# Configuracion local de servidores MCP (contiene claves de API)
+.mcp.json
