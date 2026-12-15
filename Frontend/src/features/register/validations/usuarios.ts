@@ -9,11 +9,8 @@ type ResultadoValidacion<T> =
   | { valido: true; datos: T }
   | { valido: false; error: string };
 
-// En desarrollo se acepta cualquier correo para poder probar el flujo completo.
-// En producción solo se permiten correos institucionales .edu.co.
-const ES_DESARROLLO = process.env.NODE_ENV !== "production";
+// Se acepta cualquier correo con formato válido (no solo institucionales).
 const EXPRESION_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/i;
-const EXPRESION_CORREO_INSTITUCIONAL = /^[^\s@]+@[^\s@]+\.edu\.co$/i;
 const ERROR_INCOMPLETO = "Completa todos los campos.";
 const ERROR_LONGITUD = "Uno o más campos superan la longitud permitida.";
 const ERROR_CELULAR = "Ingresa un celular colombiano válido: 10 dígitos que empiezan por 3.";
@@ -194,7 +191,7 @@ export function validarRegistroUsuario(
 
 /**
  * Normaliza el correo del registro (sin espacios, en minúsculas) y comprueba
- * su formato: en producción debe terminar en .edu.co.
+ * su formato.
  * @param correo Correo tal como lo escribió el usuario.
  * @returns Correo normalizado o error de validación.
  */
@@ -208,16 +205,8 @@ export function validarCorreoRegistro(correo: unknown): ResultadoValidacion<stri
     return { valido: false, error: ERROR_LONGITUD };
   }
 
-  const expresionCorreo = ES_DESARROLLO
-    ? EXPRESION_CORREO
-    : EXPRESION_CORREO_INSTITUCIONAL;
-  if (!expresionCorreo.test(correoNormalizado)) {
-    return {
-      valido: false,
-      error: ES_DESARROLLO
-        ? "Ingresa un correo electrónico válido."
-        : "El correo debe ser institucional y terminar en .edu.co.",
-    };
+  if (!EXPRESION_CORREO.test(correoNormalizado)) {
+    return { valido: false, error: "Ingresa un correo electrónico válido." };
   }
 
   return { valido: true, datos: correoNormalizado };

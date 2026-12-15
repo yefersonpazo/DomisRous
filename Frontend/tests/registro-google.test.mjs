@@ -78,15 +78,17 @@ const datosFormulario = {
   contrasena: "ClaveGoogle1",
 };
 
-test("solo admite correos exactamente @unicesar.edu.co", () => {
-  for (const correo of ["ana@unicesar.edu.co", " Ana@UNICESAR.edu.co "]) {
+test("admite cualquier correo con formato válido", () => {
+  for (const correo of [
+    "ana@unicesar.edu.co",
+    " Ana@UNICESAR.edu.co ",
+    "ana@otra.edu.co",
+    "ana@gmail.com",
+  ]) {
     assert.equal(registro.esCorreoRegistroGoogle(correo), true, correo);
   }
   for (const correo of [
-    "ana@otra.edu.co",
-    "ana@est.unicesar.edu.co",
-    "ana@unicesar.edu.co.otro.com",
-    "ana@gmail.com",
+    "ana@sin-punto",
     "@unicesar.edu.co",
     "a@b@unicesar.edu.co",
     "ana maria@unicesar.edu.co",

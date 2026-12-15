@@ -33,7 +33,7 @@ export const SECCIONES_TERMINOS = [
     id: "uso",
     titulo: "2. Quién puede usarla",
     items: [
-      "Personas con una cuenta propia, creada con datos verdaderos y, para el registro con Google, con un correo @unicesar.edu.co.",
+      "Personas con una cuenta propia, creada con datos verdaderos y un correo electrónico propio.",
       "Cada persona es responsable de mantener en secreto su contraseña y de lo que se haga desde su cuenta.",
       "Cozymov puede suspender cuentas que incumplan estos términos o que pongan en riesgo a otros usuarios.",
     ],

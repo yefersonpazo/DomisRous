@@ -1,50 +1,18 @@
 // Compone las secciones personales y de credenciales del registro.
 "use client";
 
-import { useEffect } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import Swal from "sweetalert2";
 import DatosPersonalesRegistro from "./DatosPersonalesRegistro";
 import CredencialesRegistro from "./CredencialesRegistro";
 import BotonGoogle from "../../../components/BotonGoogle";
-import { useBorradorRegistro, useRegisterForm } from "../hooks/useRegisterForm";
+import { useRegisterForm } from "../hooks/useRegisterForm";
 import "../styles/register.css";
 
 /**
  * Presenta el formulario de creación de cuenta.
- * @param {{correoVerificado?: string, errorVerificacion?: string}} props Correo
- *   que Google ya confirmó y error del último intento de verificación.
  * @returns Interfaz de registro de usuario.
  */
-export default function Register({ correoVerificado = "", errorVerificacion = "" }) {
-  const router = useRouter();
-  const borrador = useBorradorRegistro();
-
-  // Al volver de Google: muestra el error, si lo hubo, y limpia la URL.
-  useEffect(() => {
-    if (errorVerificacion) void Swal.fire({ icon: "error", text: errorVerificacion });
-    if (window.location.search) router.replace("/register");
-  }, [errorVerificacion, router]);
-
-  // El borrador solo existe en el navegador: al leerlo tras la hidratación,
-  // la key remonta el formulario con lo que el usuario había escrito.
-  return (
-    <FormularioRegistro
-      key={borrador ? "con-borrador" : "sin-borrador"}
-      correoVerificado={correoVerificado}
-      borrador={borrador}
-    />
-  );
-}
-
-/**
- * Formulario de registro; sus valores iniciales salen del borrador y del
- * correo verificado.
- * @param {{correoVerificado: string, borrador: object|null}} props Valores iniciales.
- * @returns Tarjeta con el formulario.
- */
-function FormularioRegistro({ correoVerificado, borrador }) {
+export default function Register() {
   const {
     asignarRef,
     enfocarCampo,
@@ -60,12 +28,10 @@ function FormularioRegistro({ correoVerificado, borrador }) {
     setAceptaTerminos,
     aceptaDatos,
     setAceptaDatos,
-    correoEstaVerificado,
-    verificarCorreo,
     manejarCambio,
     manejarTeclado,
     manejarSiguiente,
-  } = useRegisterForm({ correoVerificado, borrador });
+  } = useRegisterForm();
 
   return (
     <div className="register-page d-flex justify-content-center align-items-center min-vh-100">
@@ -85,9 +51,6 @@ function FormularioRegistro({ correoVerificado, borrador }) {
 
         <div className="d-grid gap-2 mb-3">
           <BotonGoogle texto="Registrarse con Google" deshabilitado={guardando} />
-          <p className="small text-muted text-center mb-0">
-            Solo con tu correo @unicesar.edu.co
-          </p>
         </div>
         <div className="separador-google mb-3" role="separator" aria-label="o">
           <span>o</span>
@@ -115,8 +78,6 @@ function FormularioRegistro({ correoVerificado, borrador }) {
             setAceptaTerminos={setAceptaTerminos}
             aceptaDatos={aceptaDatos}
             setAceptaDatos={setAceptaDatos}
-            correoEstaVerificado={correoEstaVerificado}
-            verificarCorreo={verificarCorreo}
             manejarCambio={manejarCambio}
             manejarTeclado={manejarTeclado}
             manejarSiguiente={manejarSiguiente}

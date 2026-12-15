@@ -275,12 +275,26 @@ public sealed class ConfiguracionControllersTests
     }
 
     [Fact]
-    public async Task RegistroRechazaCorreoNoInstitucionalFueraDeDevelopment()
+    public async Task RegistroAdmiteCorreoNoInstitucionalEnProduccion()
     {
         await using var context = NewContext();
 
         var result = await ControladorRegistro(context, "Production")
             .PostUsuarios(NuevoRegistro("nueva@gmail.com"), CancellationToken.None);
+
+        Assert.IsType<CreatedAtActionResult>(result.Result);
+        Assert.Equal("nueva@gmail.com", (await context.Usuarios.SingleAsync()).Correo);
+    }
+
+    [Theory]
+    [InlineData("sin-arroba")]
+    [InlineData("nueva@sin-punto")]
+    public async Task RegistroRechazaCorreoConFormatoInvalido(string correo)
+    {
+        await using var context = NewContext();
+
+        var result = await ControladorRegistro(context, "Production")
+            .PostUsuarios(NuevoRegistro(correo), CancellationToken.None);
 
         Assert.IsType<BadRequestObjectResult>(result.Result);
         Assert.False(await context.Usuarios.AnyAsync());
@@ -370,21 +384,19 @@ public sealed class ConfiguracionControllersTests
     }
 
     [Theory]
+    [InlineData("Production", "nueva@gmail.com")]
     [InlineData("Production", "nueva@otra.edu.co")]
-    [InlineData("Production", "nueva@est.unicesar.edu.co")]
-    [InlineData("Production", "nueva@unicesar.edu.co.otro.com")]
-    [InlineData("Development", "nueva@gmail.com")]
-    [InlineData("Development", "nueva@otra.edu.co")]
-    public async Task RegistroGoogleSoloAdmiteCorreosUnicesarEnCualquierEntorno(string entorno, string correo)
+    [InlineData("Development", "nueva@outlook.com")]
+    public async Task RegistroGoogleAdmiteCualquierCorreoVerificado(string entorno, string correo)
     {
         await using var context = NewContext();
 
         var result = await ControladorRegistro(context, entorno)
             .RegistroGoogle(NuevoRegistroGoogle(correo: correo), CancellationToken.None);
 
-        Assert.Equal(StatusCodes.Status403Forbidden, Estado(result));
-        Assert.False(await context.Usuarios.AnyAsync());
-        Assert.False(await context.IdentidadesExternas.AnyAsync());
+        Assert.IsType<CreatedAtActionResult>(result.Result);
+        Assert.Equal(correo, (await context.Usuarios.SingleAsync()).Correo);
+        Assert.True(await context.IdentidadesExternas.AnyAsync());
     }
 
     [Fact]

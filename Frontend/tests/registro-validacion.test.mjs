@@ -1,9 +1,24 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  validarCorreoRegistro,
   validarFormularioRegistro,
   validarRegistroUsuario,
 } from "../src/features/register/validations/usuarios.ts";
+
+test("validarCorreoRegistro normaliza el correo y admite cualquier dominio", () => {
+  assert.deepEqual(validarCorreoRegistro(" Ana@Uni.EDU.co "), {
+    valido: true,
+    datos: "ana@uni.edu.co",
+  });
+  assert.deepEqual(validarCorreoRegistro("Ana@Gmail.com"), {
+    valido: true,
+    datos: "ana@gmail.com",
+  });
+  assert.equal(validarCorreoRegistro("").valido, false);
+  assert.equal(validarCorreoRegistro("sin-arroba").valido, false);
+  assert.equal(validarCorreoRegistro(`${"a".repeat(150)}@uni.edu.co`).valido, false);
+});
 
 function crearDatos(idUsuario) {
   return {

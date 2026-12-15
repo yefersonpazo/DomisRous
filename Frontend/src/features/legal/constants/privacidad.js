@@ -20,7 +20,7 @@ export const SECCIONES_PRIVACIDAD = [
     id: "datos-recogidos",
     titulo: "2. Qué datos recogemos",
     items: [
-      "Datos de la cuenta: nombres, cédula, edad, ocupación, correo institucional, teléfono y contraseña (esta se guarda cifrada).",
+      "Datos de la cuenta: nombres, cédula, edad, ocupación, correo electrónico, teléfono y contraseña (esta se guarda cifrada).",
       "Cuenta de Google: si te registras con Google, el identificador de esa cuenta, tu correo y tu nombre.",
       "Foto de perfil, si la subes.",
       "Datos del conductor y su vehículo: tipo, marca, modelo, capacidad, placa, fotos del vehículo y documentos como la licencia de conducción, el SOAT y la revisión técnico-mecánica.",

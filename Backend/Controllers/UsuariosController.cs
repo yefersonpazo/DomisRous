@@ -21,9 +21,6 @@ public class UsuariosController : ControllerBase
 
     private const string ProveedorGoogle = "google";
 
-    /// <summary>Único dominio con el que se puede crear una cuenta usando Google.</summary>
-    private const string DominioRegistroGoogle = "unicesar.edu.co";
-
     private static readonly System.Text.RegularExpressions.Regex FormatoCorreo = new(
         @"^[^\s@]+@[^\s@]+\.[^\s@]+$",
         System.Text.RegularExpressions.RegexOptions.Compiled);
@@ -250,13 +247,10 @@ public class UsuariosController : ControllerBase
             return BadRequest("El correo es obligatorio.");
         }
 
-        // Fuera de Development solo se admiten correos institucionales .edu.co.
-        var entorno = HttpContext.RequestServices.GetRequiredService<IHostEnvironment>();
-        if (correo.Length > 150 ||
-            !FormatoCorreo.IsMatch(correo) ||
-            (!entorno.IsDevelopment() && !correo.EndsWith(".edu.co", StringComparison.Ordinal)))
+        // Se admite cualquier correo con formato válido (no solo institucionales).
+        if (correo.Length > 150 || !FormatoCorreo.IsMatch(correo))
         {
-            return BadRequest("Ingresa un correo institucional válido que termine en .edu.co.");
+            return BadRequest("Ingresa un correo electrónico válido.");
         }
 
         if (string.IsNullOrWhiteSpace(usuarios.Contrasena))
@@ -469,15 +463,6 @@ public class UsuariosController : ControllerBase
         var usuario = identidad?.Usuario;
         if (usuario == null)
         {
-            var entorno = HttpContext.RequestServices.GetRequiredService<IHostEnvironment>();
-            if (!entorno.IsDevelopment() &&
-                !correo.EndsWith(".edu.co", StringComparison.Ordinal))
-            {
-                return StatusCode(
-                    StatusCodes.Status403Forbidden,
-                    "Usa una cuenta de Google con correo institucional que termine en .edu.co.");
-            }
-
             usuario = await _context.Usuarios
                 .FirstOrDefaultAsync(u => u.Correo.ToLower() == correo, cancellationToken);
             if (usuario == null)
@@ -530,8 +515,8 @@ public class UsuariosController : ControllerBase
     //POST: api/Usuarios/RegistroGoogle
     // Solo lo invoca el servidor de Next.js (X-Internal-Api-Key) con la identidad
     // de Google que validó en el callback y la contraseña que creó el usuario.
-    // Crea la cuenta y la vincula a Google en la misma transacción. Solo admite
-    // correos verificados @unicesar.edu.co, también en Development.
+    // Crea la cuenta y la vincula a Google en la misma transacción. Admite
+    // cualquier correo que Google haya verificado.
     [HttpPost("RegistroGoogle")]
     [EnableRateLimiting("registro")]
     public async Task<ActionResult<UsuariosDTO>> RegistroGoogle(
@@ -552,15 +537,6 @@ public class UsuariosController : ControllerBase
             return StatusCode(
                 StatusCodes.Status403Forbidden,
                 "Google no confirmó el correo de esta cuenta.");
-        }
-
-        // Coincidencia exacta del dominio: se rechazan subdominios y sufijos
-        // como "unicesar.edu.co.otro.com".
-        if (!correo.EndsWith("@" + DominioRegistroGoogle, StringComparison.Ordinal))
-        {
-            return StatusCode(
-                StatusCodes.Status403Forbidden,
-                $"Solo puedes registrarte con Google usando tu correo @{DominioRegistroGoogle}.");
         }
 
         var cedula = (datos.Cedula ?? string.Empty).Trim();

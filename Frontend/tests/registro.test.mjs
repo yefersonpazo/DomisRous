@@ -2,12 +2,6 @@ import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { performance } from "node:perf_hooks";
 import { POST } from "../app/api/registro/route.ts";
-import { firmarCorreoVerificado } from "../src/lib/verificacionCorreo.ts";
-
-/** Cookie que deja el callback de Google tras verificar el correo. */
-async function cookieVerificada(correo = "persona@example.edu.co") {
-  return `correo_verificado=${await firmarCorreoVerificado({ correo, sub: "sub-1" })}`;
-}
 
 const originalFetch = globalThis.fetch;
 const originalSessionSecret = process.env.SESSION_SECRET;
@@ -31,10 +25,13 @@ function configurarApi() {
   process.env.INTERNAL_API_KEY = "api-interna-prueba";
 }
 
-function crearSolicitudRegistro(cambios = {}, cookie) {
+/** Solicitud que la validación rechaza (sin celular) antes de llamar al backend. */
+const SIN_CELULAR = { telefono: undefined };
+
+function crearSolicitudRegistro(cambios = {}) {
   return new Request("http://localhost/api/registro", {
     method: "POST",
-    headers: { "Content-Type": "application/json", ...(cookie ? { cookie } : {}) },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       idUsuario: "12345",
       primerNombre: "Persona",
@@ -42,7 +39,7 @@ function crearSolicitudRegistro(cambios = {}, cookie) {
       primerApellido: "Prueba",
       segundoApellido: null,
       edad: 20,
-      correo: " Persona@Example.edu.co ",
+      correo: " Persona@Gmail.com ",
       contrasena: "contrasena-segura",
       ocupacion: "estudiante",
       telefono: " 300 123 4567 ",
@@ -89,7 +86,7 @@ async function medirSolicitudes(t, solicitudes, { concurrentes = false } = {}) {
   return { resultados, tiempoTotal, promedio, maximo };
 }
 
-test("con el correo verificado registra, borra la verificación y no reenvía la respuesta del backend", async () => {
+test("registra con cualquier correo y no reenvía la respuesta del backend", async () => {
   configurarApi();
   let llamada;
   globalThis.fetch = async (url, init) => {
@@ -97,42 +94,17 @@ test("con el correo verificado registra, borra la verificación y no reenvía la
     return Response.json({ contrasena: "no-debe-salir" }, { status: 201 });
   };
 
-  const respuesta = await POST(crearSolicitudRegistro({}, await cookieVerificada()));
+  const respuesta = await POST(crearSolicitudRegistro());
 
   assert.equal(respuesta.status, 201);
   assert.deepEqual(await respuesta.json(), { mensaje: "Registro exitoso." });
-  assert.match(respuesta.headers.get("set-cookie") ?? "", /^correo_verificado=;.*Max-Age=0/);
+  assert.equal(respuesta.headers.get("set-cookie"), null);
   assert.equal(llamada.url, "https://backend.example/api/registro");
   assert.equal(llamada.init.headers["X-Internal-Api-Key"], "api-interna-prueba");
   const cuerpo = JSON.parse(llamada.init.body);
-  assert.equal(cuerpo.Correo, "persona@example.edu.co");
+  assert.equal(cuerpo.Correo, "persona@gmail.com");
   assert.equal(cuerpo.Telefono, "+573001234567");
-  assert.equal("Verificacion" in cuerpo, false);
 });
-
-for (const [caso, cookie] of [
-  ["sin verificar el correo", async () => undefined],
-  ["con otro correo verificado", async () => cookieVerificada("otra@example.edu.co")],
-  ["con una verificación falsificada", async () => "correo_verificado=token-inventado"],
-]) {
-  test(`rechaza el registro ${caso} sin llamar al backend`, async () => {
-    configurarApi();
-    let llamado = false;
-    globalThis.fetch = async () => {
-      llamado = true;
-      return Response.json({}, { status: 201 });
-    };
-
-    const respuesta = await POST(crearSolicitudRegistro({}, await cookie()));
-
-    assert.equal(respuesta.status, 403);
-    assert.deepEqual(await respuesta.json(), {
-      error: "Verifica tu correo con Google antes de crear la cuenta.",
-      verificar: true,
-    });
-    assert.equal(llamado, false);
-  });
-}
 
 test("rechaza el registro sin celular antes de llamar al backend", async () => {
   configurarApi();
@@ -142,7 +114,7 @@ test("rechaza el registro sin celular antes de llamar al backend", async () => {
     return Response.json({}, { status: 201 });
   };
 
-  const respuesta = await POST(crearSolicitudRegistro({ telefono: undefined }));
+  const respuesta = await POST(crearSolicitudRegistro(SIN_CELULAR));
 
   assert.equal(respuesta.status, 400);
   assert.equal(llamado, false);
@@ -156,7 +128,7 @@ test("devuelve el mensaje de rate limit como texto legible en el registro", asyn
       { status: 429 },
     );
 
-  const respuesta = await POST(crearSolicitudRegistro({}, await cookieVerificada()));
+  const respuesta = await POST(crearSolicitudRegistro());
 
   assert.equal(respuesta.status, 429);
   assert.deepEqual(await respuesta.json(), {
@@ -164,7 +136,7 @@ test("devuelve el mensaje de rate limit como texto legible en el registro", asyn
   });
 });
 
-test("mide 3000 registros consecutivos sin verificar y confirma que no llaman al backend", async (t) => {
+test("mide 3000 registros consecutivos inválidos y confirma que no llaman al backend", async (t) => {
   configurarApi();
   let llamadasBackend = 0;
   globalThis.fetch = async () => {
@@ -173,18 +145,17 @@ test("mide 3000 registros consecutivos sin verificar y confirma que no llaman al
   };
 
   const solicitudes = Array.from({ length: CANTIDAD_REGISTROS_CARGA }, () =>
-    crearSolicitudRegistro(),
+    crearSolicitudRegistro(SIN_CELULAR),
   );
   const medicion = await medirSolicitudes(t, solicitudes);
 
   assert.equal(medicion.resultados.length, CANTIDAD_REGISTROS_CARGA);
-  assert.ok(medicion.resultados.every(({ status }) => status === 403));
+  assert.ok(medicion.resultados.every(({ status }) => status === 400));
   assert.equal(llamadasBackend, 0);
 });
 
 test("mide 3000 registros concurrentes válidos e inválidos y cuenta las llamadas al backend", async (t) => {
   configurarApi();
-  const cookie = await cookieVerificada();
   let llamadasBackend = 0;
   globalThis.fetch = async () => {
     llamadasBackend++;
@@ -192,15 +163,15 @@ test("mide 3000 registros concurrentes válidos e inválidos y cuenta las llamad
   };
 
   const solicitudes = Array.from({ length: CANTIDAD_REGISTROS_CARGA }, (_, indice) =>
-    crearSolicitudRegistro(
-      { idUsuario: String(12345 + indice) },
-      indice % 2 === 0 ? cookie : undefined,
-    ),
+    crearSolicitudRegistro({
+      idUsuario: String(12345 + indice),
+      ...(indice % 2 === 0 ? {} : SIN_CELULAR),
+    }),
   );
   const medicion = await medirSolicitudes(t, solicitudes, { concurrentes: true });
 
   const validas = medicion.resultados.filter(({ status }) => status === 201);
-  const invalidas = medicion.resultados.filter(({ status }) => status === 403);
+  const invalidas = medicion.resultados.filter(({ status }) => status === 400);
   assert.equal(validas.length, CANTIDAD_REGISTROS_CARGA / 2);
   assert.equal(invalidas.length, CANTIDAD_REGISTROS_CARGA / 2);
   assert.equal(llamadasBackend, validas.length);
@@ -215,9 +186,9 @@ test("mantiene acotado el uso de memoria en ejecuciones repetidas de 100 registr
   };
 
   const ejecutarLote = async () => {
-    const solicitudes = Array.from({ length: 100 }, () => crearSolicitudRegistro());
+    const solicitudes = Array.from({ length: 100 }, () => crearSolicitudRegistro(SIN_CELULAR));
     const medicion = await medirSolicitudes(t, solicitudes);
-    assert.ok(medicion.resultados.every(({ status }) => status === 403));
+    assert.ok(medicion.resultados.every(({ status }) => status === 400));
   };
 
   await ejecutarLote();

@@ -14,9 +14,9 @@ export const MENSAJES_ERROR_GOOGLE: Record<string, string> = {
   cancelado: "Cancelaste el inicio de sesión con Google.",
   invalido: "No se pudo validar el inicio de sesión con Google. Inténtalo de nuevo.",
   sin_cuenta:
-    "No existe una cuenta de Cozymov con ese correo. Con Google solo puedes registrarte usando tu correo @unicesar.edu.co; con otro correo institucional, usa el formulario de registro.",
+    "No existe una cuenta de Cozymov con ese correo y Google no lo ha verificado. Usa el formulario de registro.",
   restringido:
-    "Esa cuenta de Google no puede entrar. Usa tu correo institucional (.edu.co).",
+    "Esa cuenta de Google no puede entrar. Inténtalo con otra cuenta.",
   registro_vencido:
     "El tiempo para completar tu registro con Google venció. Vuelve a intentarlo.",
   configuracion: "El inicio de sesión con Google no está disponible en este momento.",
@@ -85,14 +85,11 @@ export function crearParametrosOAuth(): ParametrosOAuth {
  * Construye la URL a la que se redirige al usuario para autenticarse en Google.
  * @param config Credenciales y callback.
  * @param parametros State, nonce y challenge PKCE.
- * @param correoSugerido Correo que Google preselecciona (login_hint); el
- *   callback igual comprueba que el correo devuelto sea ese.
  * @returns URL de autorización.
  */
 export function construirUrlAutorizacion(
   config: ConfigGoogle,
   parametros: ParametrosOAuth,
-  correoSugerido?: string,
 ): string {
   const url = new URL(URL_AUTORIZACION);
   url.searchParams.set("client_id", config.clientId);
@@ -105,7 +102,6 @@ export function construirUrlAutorizacion(
   url.searchParams.set("code_challenge", parametros.challenge);
   url.searchParams.set("code_challenge_method", "S256");
   url.searchParams.set("prompt", "select_account");
-  if (correoSugerido) url.searchParams.set("login_hint", correoSugerido);
   return url.toString();
 }
 
