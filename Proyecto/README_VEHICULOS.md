@@ -218,20 +218,7 @@ Los DTOs evitan exponer claves internas que no deben ser modificadas por el clie
 
 ## Migración
 
-La migración generada es:
-
-```text
-Backend/Migrations/20261109224507_AddVehiculosRelacionados.cs
-Backend/Migrations/20261109224507_AddVehiculosRelacionados.Designer.cs
-```
-
-Para aplicarla, configura primero las credenciales correctas de PostgreSQL y ejecuta desde la raíz del repositorio:
-
-```powershell
-dotnet ef database update `
-  --project .\Backend\Backend.csproj `
-  --startup-project .\Backend\Backend.csproj
-```
+Las tablas de vehículos forman parte de la migración única `Inicial`, en `Backend/Migrations`. Las migraciones nuevas se generan con GitHub Actions: ver la sección «Migraciones» de `Frontend/README_BASE_DATOS.md`.
 
 También se agregó:
 
@@ -240,12 +227,6 @@ Backend/Data/AppDbContextFactory.cs
 ```
 
 Esta fábrica permite generar migraciones en tiempo de diseño sin iniciar la aplicación.
-
-## Estado de validación
-
-El proyecto compila correctamente en .NET 10.
-
-La migración se generó correctamente. Su aplicación no pudo completarse en el entorno local porque las credenciales configuradas para el usuario `postgres` no fueron aceptadas por PostgreSQL. Es necesario corregir la contraseña o la cadena de conexión antes de ejecutar `database update`.
 
 ## Archivos principales modificados
 
@@ -264,5 +245,4 @@ Backend/DTOs/VehiculosDTO.cs
 Backend/DTOs/AutomovilDTO.cs
 Backend/DTOs/MotoDTO.cs
 Backend/DTOs/BicicletaDTO.cs
-Backend/Migrations/20261109224507_AddVehiculosRelacionados.cs
 ```

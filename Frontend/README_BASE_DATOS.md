@@ -64,17 +64,30 @@ operaciones a la API:
 - `GET` y `DELETE /api/Viajes/reserva-activa/{idUsuario}`: consultar y cancelar
   la reserva activa.
 
-La API aplica los filtros y escribe los viajes y reservas en PostgreSQL. La
-migración `ViajesApiFields` agrega al modelo de viajes el vehículo, el punto de
-encuentro y la información adicional. Las migraciones nuevas deben aplicarse a
-la base de datos configurada para el backend antes de desplegar esa versión.
-En desarrollo, el backend aplica migraciones automáticamente; en Render también,
-al arrancar, porque `Migraciones__AplicarAlIniciar=true`. Para aplicarlas manualmente,
-configura `ConnectionStrings__Supabase` para el proyecto Backend y ejecuta
-desde la raíz:
+La API aplica los filtros y escribe los viajes y reservas en PostgreSQL.
+
+## Migraciones
+
+El esquema parte de una sola migración inicial (`Inicial`). En desarrollo el
+backend aplica las migraciones al arrancar, y en Render también, porque
+`Migraciones__AplicarAlIniciar=true`.
+
+Las migraciones nuevas no se generan en local: se generan con GitHub Actions
+([`.github/workflows/migracion.yml`](../.github/workflows/migracion.yml)).
+
+1. Haz los cambios del modelo en una rama llamada `migracion/<Nombre>`
+   (por ejemplo, `migracion/AgregarPedidos`) y súbela.
+2. El flujo genera la migración `<Nombre>`, corre las pruebas y la sube como un
+   commit nuevo en la misma rama.
+3. Abre el pull request hacia `Main`. La CI falla si un cambio del modelo no
+   tiene su migración.
+
+Para aplicarlas a mano desde un equipo con .NET, configura
+`ConnectionStrings__Supabase` y ejecuta desde la raíz:
 
 ```powershell
-dotnet ef database update --project Backend\Backend.csproj --startup-project Backend\Backend.csproj
+dotnet tool restore
+dotnet dotnet-ef database update --project Backend\Backend.csproj --startup-project Backend\Backend.csproj
 ```
 
 ## Comprobaciones locales

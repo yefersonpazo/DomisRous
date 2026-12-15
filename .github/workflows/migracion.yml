@@ -1,0 +1,88 @@
+# Genera migraciones de EF Core en la nube, sin ejecutar dotnet-ef en local.
+#
+# Uso: haz los cambios del modelo en una rama llamada migracion/<Nombre> (por ejemplo,
+# migracion/AgregarPedidos) y súbela. Este flujo genera la migración <Nombre>, comprueba
+# que compila y que pasan las pruebas, y la sube como un commit nuevo en la misma rama.
+# Después, abre el pull request hacia Main como siempre.
+#
+# Si el modelo no tiene cambios pendientes, no genera nada. Para unir todas las migraciones
+# en una sola, borra Backend/Migrations en la rama: el flujo genera la migración completa.
+name: Generar migración
+
+on:
+  push:
+    branches: ["migracion/**"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: migracion-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  generar:
+    name: Generar migración
+    runs-on: ubuntu-latest
+    # El commit que sube este flujo no debe volver a dispararlo.
+    if: github.actor != 'github-actions[bot]'
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      # La fábrica de diseño de EF exige una cadena de conexión; dotnet-ef no se conecta con ella.
+      ConnectionStrings__Supabase: Host=localhost;Database=diseno;Username=diseno;Password=diseno
+      EF_ARGS: --project Backend/Backend.csproj --startup-project Backend/Backend.csproj --configuration Release
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restaurar dotnet-ef
+        run: dotnet tool restore
+
+      - name: Nombre de la migración
+        id: nombre
+        run: |
+          nombre="${GITHUB_REF_NAME#migracion/}"
+          if ! [[ "$nombre" =~ ^[A-Z][A-Za-z0-9]{1,79}$ ]]; then
+            echo "::error::La rama debe llamarse migracion/<Nombre>, con <Nombre> en PascalCase sin espacios (p. ej. migracion/AgregarPedidos)."
+            exit 1
+          fi
+          echo "valor=$nombre" >> "$GITHUB_OUTPUT"
+
+      - name: Compilar
+        run: dotnet build Backend/Backend.csproj --configuration Release
+
+      - name: Generar la migración si el modelo cambió
+        id: generar
+        env:
+          NOMBRE: ${{ steps.nombre.outputs.valor }}
+        run: |
+          if dotnet dotnet-ef migrations has-pending-model-changes $EF_ARGS --no-build; then
+            echo "El modelo no tiene cambios pendientes: no se genera ninguna migración."
+            echo "generada=false" >> "$GITHUB_OUTPUT"
+          else
+            dotnet dotnet-ef migrations add "$NOMBRE" $EF_ARGS
+            echo "generada=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Pruebas
+        if: steps.generar.outputs.generada == 'true'
+        run: dotnet test Backend/Tests/Backend.Tests.csproj --configuration Release
+
+      - name: Ya no quedan cambios sin migración
+        if: steps.generar.outputs.generada == 'true'
+        run: dotnet dotnet-ef migrations has-pending-model-changes $EF_ARGS
+
+      - name: Subir la migración a la rama
+        if: steps.generar.outputs.generada == 'true'
+        env:
+          NOMBRE: ${{ steps.nombre.outputs.valor }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Backend/Migrations
+          git commit -m "CHORE: Migración $NOMBRE generada por GitHub Actions"
+          git push origin "HEAD:$GITHUB_REF_NAME"
