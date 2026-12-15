@@ -49,9 +49,9 @@ vuelve a desplegar después de modificarlas. No uses `localhost` como URL del
 backend en Vercel. Configura la misma `INTERNAL_API_KEY` como variable privada
 en el servicio del backend; genera una clave aleatoria y no la publiques.
 
-El backend configura su conexión a PostgreSQL mediante
-`ConnectionStrings__Supabase` en el entorno donde está desplegado. El frontend
-no se conecta a PostgreSQL: todo acceso a datos pasa por la API.
+El backend se despliega en Render y configura su conexión a PostgreSQL mediante
+`ConnectionStrings__Supabase`; ver [`Backend/README_RENDER.md`](../Backend/README_RENDER.md).
+El frontend no se conecta a PostgreSQL: todo acceso a datos pasa por la API.
 
 ## Viajes y reservas
 
@@ -68,8 +68,8 @@ La API aplica los filtros y escribe los viajes y reservas en PostgreSQL. La
 migración `ViajesApiFields` agrega al modelo de viajes el vehículo, el punto de
 encuentro y la información adicional. Las migraciones nuevas deben aplicarse a
 la base de datos configurada para el backend antes de desplegar esa versión.
-En desarrollo, el backend aplica migraciones automáticamente; en producción
-se aplican como parte del proceso de despliegue. Para aplicarlas manualmente,
+En desarrollo, el backend aplica migraciones automáticamente; en Render también,
+al arrancar, porque `Migraciones__AplicarAlIniciar=true`. Para aplicarlas manualmente,
 configura `ConnectionStrings__Supabase` para el proyecto Backend y ejecuta
 desde la raíz:
 
