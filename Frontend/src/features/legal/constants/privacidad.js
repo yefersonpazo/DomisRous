@@ -1,4 +1,4 @@
-// Texto de la Política de privacidad de Cozymov (Ley 1581 de 2012).
+// Texto de la Política de privacidad de DomisRous (Ley 1581 de 2012).
 //
 // PENDIENTE: borrador técnico; debe revisarlo un abogado antes de producción. El texto debe
 // coincidir con lo que la plataforma hace de verdad: si cambias qué datos se guardan o con quién
@@ -13,7 +13,7 @@ export const SECCIONES_PRIVACIDAD = [
     id: "responsable",
     titulo: "1. Quién es el responsable",
     parrafos: [
-      "Cozymov es la responsable del tratamiento de los datos personales que se recogen en la plataforma. Esta política aplica a todas las personas que usan Cozymov, como conductores o como pasajeros, y se rige por la Ley 1581 de 2012 y sus normas reglamentarias.",
+      "DomisRous es la responsable del tratamiento de los datos personales que se recogen en la plataforma. Esta política aplica a todas las personas que usan DomisRous, como clientes o como domiciliarios, y se rige por la Ley 1581 de 2012 y sus normas reglamentarias.",
     ],
   },
   {
@@ -23,8 +23,9 @@ export const SECCIONES_PRIVACIDAD = [
       "Datos de la cuenta: nombres, cédula, edad, ocupación, correo electrónico, teléfono y contraseña (esta se guarda cifrada).",
       "Cuenta de Google: si te registras con Google, el identificador de esa cuenta, tu correo y tu nombre.",
       "Foto de perfil, si la subes.",
-      "Datos del conductor y su vehículo: tipo, marca, modelo, capacidad, placa, fotos del vehículo y documentos como la licencia de conducción, el SOAT y la revisión técnico-mecánica.",
-      "Uso de la plataforma: viajes publicados, solicitudes, reservas, mensajes y calificaciones.",
+      "Datos de los pedidos: qué se envía, barrios y direcciones de recogida y entrega, nombres y teléfonos de contacto, método de pago, estado del pedido y calificación.",
+      "Datos del domiciliario y su vehículo: tipo, marca, modelo, placa, fotos del vehículo y documentos como la licencia de conducción, el SOAT y la revisión técnico-mecánica.",
+      "Uso de la plataforma: mensajes, calificaciones y reportes.",
     ],
   },
   {
@@ -32,9 +33,10 @@ export const SECCIONES_PRIVACIDAD = [
     titulo: "3. Para qué los usamos",
     items: [
       "Crear y proteger tu cuenta y permitirte iniciar sesión.",
-      "Mostrar viajes y perfiles públicos, y permitir reservas y mensajes entre usuarios.",
-      "Verificar que los conductores y sus vehículos cumplen los requisitos legales.",
-      "Enviarte avisos del servicio, como mensajes nuevos o cambios en un viaje.",
+      "Calcular la tarifa de un pedido y mostrarlo a los domiciliarios disponibles.",
+      "Poner en contacto al cliente con el domiciliario que acepta su pedido y mostrarle el avance de la entrega.",
+      "Verificar que los domiciliarios y sus vehículos cumplen los requisitos legales.",
+      "Enviarte avisos del servicio, como un pedido aceptado, recogido o entregado, o un mensaje nuevo.",
       "Mejorar la plataforma, prevenir fraudes y atender reclamos.",
     ],
   },
@@ -42,8 +44,9 @@ export const SECCIONES_PRIVACIDAD = [
     id: "compartir",
     titulo: "4. Con quién los compartimos",
     items: [
-      "Con otros usuarios, solo lo necesario para el viaje: nombre, foto, ocupación, calificaciones recibidas (sin revelar quién las hizo) y datos básicos y fotos del vehículo.",
-      "Tu cédula, correo, teléfono, edad y los documentos del vehículo no se muestran a otros usuarios.",
+      "Con el domiciliario que acepta tu pedido: las direcciones de recogida y entrega, los nombres y teléfonos de contacto que escribiste y las indicaciones del pedido. Antes de aceptarlo, los domiciliarios solo ven los barrios, el tipo de pedido y la tarifa.",
+      "Con el cliente cuyo pedido llevas: tu nombre, foto, calificaciones recibidas (sin revelar quién las hizo) y los datos básicos de tu vehículo.",
+      "Tu cédula, correo, edad y los documentos del vehículo no se muestran a otros usuarios.",
       "Con proveedores que alojan y operan la plataforma, que solo los tratan para prestarnos el servicio.",
       "Con autoridades, cuando la ley lo exija.",
       "No vendemos tus datos.",
@@ -69,7 +72,7 @@ export const SECCIONES_PRIVACIDAD = [
       "Pedir prueba de la autorización que diste y ser informado del uso que se les da.",
       "Revocar la autorización y pedir la supresión de tus datos, cuando no exista un deber legal o contractual de conservarlos.",
       "Presentar una queja ante la Superintendencia de Industria y Comercio si consideras que se vulneraron tus derechos.",
-      "Para ejercer estos derechos escribe al correo de contacto de esta página; responderemos dentro de los plazos de la ley.",
+      "Para ejercer estos derechos escribe al correo de contacto de DomisRous; responderemos dentro de los plazos de la ley.",
     ],
   },
   {

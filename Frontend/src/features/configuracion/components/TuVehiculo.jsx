@@ -1,18 +1,18 @@
 "use client";
 
-// Formulario con los datos del vehículo que se muestran al pasajero.
+// Formulario con los datos del vehículo con el que reparte el domiciliario.
 import { useEffect, useRef, useState } from "react";
 import { mensajeDeError } from "../../../lib/conexion";
 import { validarDatosVehiculo } from "../validations/configuracion";
 import CampoFormulario from "./CampoFormulario";
-import { estadoVerificacion } from "../../ofrecer-viajes/utils/verificacionConductor";
+import { estadoVerificacion } from "../../vehiculo/utils/verificacionDomiciliario";
 
 const SIN_VEHICULO = "No tienes registrado un Vehículo";
 
 const VERIFICACION = {
   pendiente: { etiqueta: "En revisión", clase: "text-bg-warning", ayuda: "Un administrador está verificando tus documentos." },
-  aprobado: { etiqueta: "Verificado", clase: "text-bg-success", ayuda: "Puedes publicar viajes y aceptar solicitudes." },
-  rechazado: { etiqueta: "Rechazado", clase: "text-bg-danger", ayuda: "Revisa el motivo en «Ofrecer viaje» y envía tus documentos de nuevo." },
+  aprobado: { etiqueta: "Verificado", clase: "text-bg-success", ayuda: "Puedes conectarte y aceptar pedidos." },
+  rechazado: { etiqueta: "Rechazado", clase: "text-bg-danger", ayuda: "Revisa el motivo en «Repartir» y envía tus documentos de nuevo." },
 };
 
 function aFormulario(v) {
@@ -121,7 +121,7 @@ export default function TuVehiculo() {
   return (
     <form onSubmit={guardar} noValidate>
       <h5 className="config-titulo">Tu vehículo</h5>
-      <p className="config-ayuda">Los pasajeros lo ven para identificarte al subir.</p>
+      <p className="config-ayuda">Tus clientes lo ven para reconocerte cuando llegas.</p>
 
       {estado === "cargando" && <p role="status">Cargando tu vehículo...</p>}
       {estado === "vacio" && <p role="status">{SIN_VEHICULO}</p>}
@@ -140,7 +140,7 @@ export default function TuVehiculo() {
             <CampoFormulario id="modelo" label="Modelo" value={datos.modelo} onChange={cambiar} error={errores.modelo} placeholder="Mazda 2" maxLength={50} />
           </div>
           <div className="config-fila">
-            <CampoFormulario id="capacidad" type="number" min={1} label="Plazas disponibles para pasajeros" value={datos.capacidad} onChange={cambiar} error={errores.capacidad} />
+            <CampoFormulario id="capacidad" type="number" min={1} label="Pedidos que puedes llevar a la vez" value={datos.capacidad} onChange={cambiar} error={errores.capacidad} />
             {datos.tipo === "Automovil" && (
               <CampoFormulario id="numeroPuertas" type="number" min={2} max={5} label="Número de puertas" value={datos.numeroPuertas} onChange={cambiar} error={errores.numeroPuertas} />
             )}

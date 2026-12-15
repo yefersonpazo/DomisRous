@@ -24,7 +24,7 @@ test("el documento tiene versión, fecha y secciones con id único", () => {
   }
 });
 
-test("cubre documentos del conductor, datos personales y alcance de la responsabilidad", () => {
+test("cubre documentos del domiciliario, datos personales y alcance de la responsabilidad", () => {
   for (const id of ["conductores", "contenido", "documentos", "datos", "propiedad", "suspension", "responsabilidad"]) {
     assert.ok(SECCIONES_TERMINOS.some((s) => s.id === id), `falta la sección ${id}`);
   }
@@ -33,9 +33,15 @@ test("cubre documentos del conductor, datos personales y alcance de la responsab
   }
 });
 
-test("aclara que Cozymov no presta transporte ni procesa pagos", () => {
-  assert.match(textoCompleto, /No presta el servicio de transporte/);
-  assert.match(textoCompleto, /no procesa pagos/);
+test("aclara que DomisRous no es una mensajería, no emplea domiciliarios ni procesa pagos", () => {
+  assert.match(textoCompleto, /No es una empresa de mensajería/);
+  assert.match(textoCompleto, /no emplea a los domiciliarios/);
+  assert.match(textoCompleto, /no procesa pagos/i);
+});
+
+test("lista los objetos que no se pueden enviar", () => {
+  const prohibidos = SECCIONES_TERMINOS.find((s) => s.id === "prohibidos");
+  assert.ok(prohibidos?.items?.length >= 3);
 });
 
 import { SECCIONES_PRIVACIDAD } from "../src/features/legal/constants/privacidad.js";

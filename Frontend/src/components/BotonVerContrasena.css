@@ -36,7 +36,7 @@
 }
 
 .boton-ver-contrasena:focus-visible {
-  outline: 2px solid #4fe8e0;
+  outline: 2px solid var(--brand-vivo);
   outline-offset: -4px;
   box-shadow: none;
 }

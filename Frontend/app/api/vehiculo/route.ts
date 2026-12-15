@@ -3,12 +3,12 @@ import {
 	construirFormDataVehiculo,
 	validarIdUsuarioVehiculo,
 	validarNuevoVehiculo,
-} from "../../../src/features/ofrecer-viajes/validations/vehiculos";
-import { TIPO_API_POR_UI, TIPO_UI_POR_API } from "../../../src/features/ofrecer-viajes/constants/vehiculos";
+} from "../../../src/features/vehiculo/validations/vehiculos";
+import { TIPO_API_POR_UI, TIPO_UI_POR_API } from "../../../src/features/vehiculo/constants/vehiculos";
 import {
 	elegirVehiculo,
 	estadoVerificacion,
-} from "../../../src/features/ofrecer-viajes/utils/verificacionConductor";
+} from "../../../src/features/vehiculo/utils/verificacionDomiciliario";
 import { obtenerSesionActual } from "../../../src/lib/auth";
 import { getBackendApiConfig, mensajeErrorSeguro } from "../../../src/lib/backendApi";
 

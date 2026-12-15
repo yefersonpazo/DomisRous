@@ -243,7 +243,7 @@ function DetalleReporte({ idReporte, onCerrar, onCambio }) {
                       {detalle.reportado.nombre} <small className="texto-secundario">({detalle.rolReportado}, {detalle.reportado.correo})</small>
                       <small className="d-block texto-secundario">Reportes totales contra esta persona: {detalle.reportesContraReportado}</small>
                     </dd>
-                    <dt className="col-sm-4">Viaje</dt>
+                    <dt className="col-sm-4">Servicio</dt>
                     <dd className="col-sm-8">
                       {detalle.origen || "—"} → {detalle.destino || "—"}
                       {detalle.fechaViaje && <small className="d-block texto-secundario">{fechaConHoraDoce(detalle.fechaViaje)}</small>}

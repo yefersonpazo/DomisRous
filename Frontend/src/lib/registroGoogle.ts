@@ -8,7 +8,7 @@ export const COOKIE_REGISTRO_GOOGLE = "google_registro";
 export const DURACION_REGISTRO_GOOGLE_SEGUNDOS = 60 * 15;
 
 const ALGORITMO = "HS256";
-const AUDIENCIA = "cozymov:registro-google";
+const AUDIENCIA = "domisrous:registro-google";
 const LONGITUD_MINIMA_SECRETO = 32;
 const FORMATO_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

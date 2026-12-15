@@ -6,6 +6,7 @@ import DatosPersonalesRegistro from "./DatosPersonalesRegistro";
 import CredencialesRegistro from "./CredencialesRegistro";
 import BotonGoogle from "../../../components/BotonGoogle";
 import { useRegisterForm } from "../hooks/useRegisterForm";
+import Marca from "../../../components/Marca";
 import "../styles/register.css";
 
 /**
@@ -35,7 +36,7 @@ export default function Register() {
 
   return (
     <div className="register-page d-flex justify-content-center align-items-center min-vh-100">
-      <div className="card shadow rounded-4 p-4 register-card">
+      <div className="card p-4 register-card">
         {/* Estático dentro de la tarjeta, como el "Volver" del menú. Lleva siempre
             al inicio de sesión: history.back() fallaba al volver de Google o al
             abrir /register directamente. */}
@@ -45,9 +46,9 @@ export default function Register() {
             <span>Atrás</span>
           </Link>
         </div>
-        <h2 className="display-6 text-center fw-bold text-primary mb-3">Cozymov</h2>
+        <div className="register-marca"><Marca tamano={40} /></div>
         <h1 className="text-center mb-3 titulo-icono"><i className="bi bi-person-heart" aria-hidden="true" /> Crear cuenta</h1>
-        <h5 className="text-center text-muted mb-4">Únete a nosotros y empieza tu viaje</h5>
+        <h5 className="text-center text-muted mb-4">Pide domicilios o reparte en tu barrio con una sola cuenta.</h5>
 
         <div className="d-grid gap-2 mb-3">
           <BotonGoogle texto="Registrarse con Google" deshabilitado={guardando} />

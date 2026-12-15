@@ -192,13 +192,13 @@ test("ticket: un ticket con formato inesperado no se entrega", async () => {
 
 test("ticket: proxy.ts rechaza pedirlo desde otro sitio (CSRF)", () => {
   const solicitud = (origin) =>
-    new NextRequest("https://cozymov.example/api/tiempo-real/ticket", {
+    new NextRequest("https://domisrous.example/api/tiempo-real/ticket", {
       method: "POST",
-      headers: { host: "cozymov.example", origin },
+      headers: { host: "domisrous.example", origin },
     });
 
   assert.equal(proxy(solicitud("https://sitio-malicioso.example")).status, 403);
-  assert.notEqual(proxy(solicitud("https://cozymov.example")).status, 403);
+  assert.notEqual(proxy(solicitud("https://domisrous.example")).status, 403);
 });
 
 // --- URL del Hub y CSP ---

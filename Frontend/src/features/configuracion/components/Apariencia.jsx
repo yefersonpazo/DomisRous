@@ -24,7 +24,7 @@ export default function Apariencia() {
     <div>
       <h5 className="config-titulo">Apariencia</h5>
       <p className="config-ayuda">
-        Elige cómo se ve Cozymov. Se guarda en este dispositivo.
+        Elige cómo se ve DomisRous. Se guarda en este dispositivo.
       </p>
 
       <fieldset className="tema-opciones">

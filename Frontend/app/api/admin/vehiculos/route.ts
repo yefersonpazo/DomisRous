@@ -15,7 +15,7 @@ const ESTADOS = ["pendiente", "aprobado", "rechazado"];
 const MAX_NOTA = 500;
 
 /**
- * Verificación de conductores. El administrador es siempre el usuario de la sesión y el
+ * Verificación de domiciliarios. El administrador es siempre el usuario de la sesión y el
  * backend vuelve a comprobar el rol en cada llamada (403 si no lo es).
  * - GET ?estado=pendiente&pagina=1 : vehículos por estado, con conteos.
  * - GET ?id=5 : registro completo con documentos por URL firmada temporal.
@@ -64,7 +64,7 @@ export async function PUT(request: Request) {
 		return respuestaError(`El mensaje no puede superar los ${MAX_NOTA} caracteres.`, 400);
 	}
 	if (cuerpo.estado === "rechazado" && !nota) {
-		return respuestaError("Escribe el motivo del rechazo: el conductor lo verá para corregir su registro.", 400);
+		return respuestaError("Escribe el motivo del rechazo: el domiciliario lo verá para corregir su registro.", 400);
 	}
 
 	const respuesta = await llamarBackend(ctx, `/api/admin/vehiculos/${id}/verificacion`, "PUT", {

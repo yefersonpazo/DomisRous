@@ -38,7 +38,7 @@ export default function ListaMensajes({
         <div className="msj-vacio">
           <i className="bi bi-chat-heart" aria-hidden="true" />
           <strong>No hay mensajes aún</strong>
-          <span>¡Saluda y coordina tu viaje!</span>
+          <span>¡Saluda y coordina tu pedido!</span>
         </div>
       </div>
     );

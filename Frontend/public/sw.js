@@ -1,4 +1,4 @@
-// Service worker de Cozymov (PWA).
+// Service worker de DomisRous (PWA).
 //
 // Qué hace y qué no:
 // - Guarda en caché solo los archivos versionados de /_next/static/ (JS, CSS, fuentes),
@@ -13,15 +13,15 @@
 // sube VERSION para que el navegador descarte la caché anterior.
 "use strict";
 
-const VERSION = "v1";
-const PREFIJO_CACHE = "cozymov-";
+const VERSION = "v2";
+const PREFIJO_CACHE = "domisrous-";
 const CACHE_ESTATICOS = `${PREFIJO_CACHE}estaticos-${VERSION}`;
 /** Tope de archivos en caché; al pasarlo se borran los más antiguos. */
 const MAX_ESTATICOS = 200;
 /** Adónde lleva una notificación si la app no está abierta. */
 const URL_INICIO = "/menu";
 /** Mensaje que recibe la página (src/lib/notificaciones.js) al tocar una notificación. */
-const MENSAJE_CLIC = "cozymov:notificacion-clic";
+const MENSAJE_CLIC = "domisrous:notificacion-clic";
 
 const SCRIPT_OFFLINE = 'addEventListener("online",function(){location.reload()});';
 // sha256 de SCRIPT_OFFLINE en base64 (tests/pwa.test.mjs comprueba que coincida).
@@ -32,36 +32,31 @@ const HTML_OFFLINE = `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#3867a9">
-<title>Sin conexión · Cozymov</title>
+<meta name="theme-color" content="#c2410c">
+<title>Sin conexión · DomisRous</title>
 <style>
   *{box-sizing:border-box}
   body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
-    padding:24px;background:#f7f8fa;color:#17212b;
+    padding:24px;background:#faf7f4;color:#1c1917;
     font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center}
   main{max-width:360px}
-  svg{width:96px;height:96px;margin-bottom:16px}
+  svg{width:88px;height:88px;margin-bottom:16px}
   h1{font-size:1.4rem;margin:0 0 8px}
-  p{color:#6b7683;line-height:1.5;margin:0 0 24px}
+  p{color:#6b625b;line-height:1.5;margin:0 0 24px}
   a{display:inline-block;padding:12px 28px;border-radius:999px;color:#fff;font-weight:600;
-    text-decoration:none;background:linear-gradient(135deg,#4fb4ee,#3867a9)}
+    text-decoration:none;background:#c2410c}
 </style>
 </head>
 <body>
 <main>
-<svg viewBox="0 0 512 512" aria-hidden="true">
-<defs><linearGradient id="f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4fb4ee"/><stop offset="1" stop-color="#3867a9"/></linearGradient></defs>
-<rect width="512" height="512" rx="112" fill="url(#f)"/>
-<path d="M256 443C232 405 116 313 116 209A140 140 0 0 1 396 209C396 313 280 405 256 443Z" fill="#fff"/>
-<g transform="translate(256 213) scale(1.08)" fill="#3867a9">
-<path d="M-74 34H-42V58Q-42 68-52 68H-64Q-74 68-74 58Z"/><path d="M42 34H74V58Q74 68 64 68H52Q42 68 42 58Z"/>
-<path d="M-62-26L-46-60Q-42-67-34-67H34Q42-67 46-60L62-26Z"/>
-<path d="M-80-16Q-80-30-66-30H66Q80-30 80-16V28Q80 40 68 40H-68Q-80 40-80 28Z"/>
-<path d="M-51-30L-37-57Q-35-60-31-60H31Q35-60 37-57L51-30Z" fill="#d6f0ff"/>
-</g>
+<svg viewBox="0 0 48 48" aria-hidden="true">
+<rect width="48" height="48" rx="14" fill="#c2410c"/>
+<path d="M24 8c-7 0-12.5 5.4-12.5 12.2 0 8.6 10.6 18 11.3 18.6a1.8 1.8 0 0 0 2.4 0c.7-.6 11.3-10 11.3-18.6C36.5 13.4 31 8 24 8z" fill="#fff"/>
+<path d="M18.5 17.6 24 14.8l5.5 2.8v6.2L24 26.6l-5.5-2.8z" fill="#c2410c"/>
+<path d="M18.5 17.6 24 20.4l5.5-2.8M24 20.4v6.2" stroke="#fff" stroke-width="1.4" fill="none" stroke-linejoin="round"/>
 </svg>
 <h1>Sin conexión</h1>
-<p>Revisa tu conexión a internet. Cozymov se recargará solo cuando vuelvas a estar en línea.</p>
+<p>Revisa tu conexión a internet. Tus pedidos siguen guardados y DomisRous se recargará solo cuando vuelvas a estar en línea.</p>
 <a href="">Reintentar</a>
 </main>
 <script>${SCRIPT_OFFLINE}</script>

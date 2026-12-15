@@ -29,7 +29,7 @@ export function urlEvidenciaSegura(url) {
   }
 }
 
-/** Estados de la verificación de un conductor (su vehículo y documentos). */
+/** Estados de la verificación de un domiciliario (su vehículo y documentos). */
 export const ESTADOS_VERIFICACION = [
   { codigo: "pendiente", etiqueta: "Por revisar", singular: "Por revisar", clase: "text-bg-warning" },
   { codigo: "aprobado", etiqueta: "Aprobados", singular: "Aprobado", clase: "text-bg-success" },
@@ -48,13 +48,13 @@ export function etiquetaTipoVehiculo(tipo) {
 
 /**
  * Error de la decisión de verificación antes de enviarla, o null si es válida. Rechazar
- * exige un motivo, que el conductor verá para corregir su registro.
+ * exige un motivo, que el domiciliario verá para corregir su registro.
  */
 export function errorDecisionVerificacion(estado, nota) {
   if (!ESTADOS_VERIFICACION.some((e) => e.codigo === estado)) return "Elige una decisión.";
   const texto = typeof nota === "string" ? nota.trim() : "";
   if (texto.length > 500) return "El mensaje no puede superar los 500 caracteres.";
-  if (estado === "rechazado" && !texto) return "Escribe el motivo del rechazo: el conductor lo verá.";
+  if (estado === "rechazado" && !texto) return "Escribe el motivo del rechazo: el domiciliario lo verá.";
   return null;
 }
 
@@ -63,6 +63,6 @@ export function errorDecisionVerificacion(estado, nota) {
  * componente en AdministracionView.
  */
 export const SECCIONES_ADMIN = [
-  { id: "conductores", etiqueta: "Conductores", icono: "bi-person-vcard-fill" },
+  { id: "conductores", etiqueta: "Domiciliarios", icono: "bi-person-vcard-fill" },
   { id: "reportes", etiqueta: "Reportes", icono: "bi-flag-fill" },
 ];

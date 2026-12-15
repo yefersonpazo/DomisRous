@@ -127,7 +127,7 @@ test("un token de registro no vale como sesión ni una sesión como registro", a
   // Aunque tenga los mismos campos, la clave de sesión no firma registros.
   const conClaveDeSesion = await new SignJWT({ gsub: "x", correo: pendiente.correo })
     .setProtectedHeader({ alg: "HS256" })
-    .setAudience("cozymov:registro-google")
+    .setAudience("domisrous:registro-google")
     .setExpirationTime("5m")
     .sign(new TextEncoder().encode(SECRETO_PRUEBA));
   assert.equal(await registro.verificarRegistroGoogle(conClaveDeSesion), null);

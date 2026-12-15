@@ -7,6 +7,7 @@ import Link from "next/link";
 import DatosPersonalesRegistro from "./DatosPersonalesRegistro";
 import BotonVerContrasena from "../../../components/BotonVerContrasena";
 import { useRegistroGoogle } from "../hooks/useRegistroGoogle";
+import Marca from "../../../components/Marca";
 import "../styles/register.css";
 
 /**
@@ -41,8 +42,8 @@ export default function CompletarRegistroGoogle({ correo, nombres }) {
 
   return (
     <div className="register-page d-flex justify-content-center align-items-center min-vh-100">
-      <div className="card shadow rounded-4 p-4 register-card">
-        <h2 className="display-6 text-center fw-bold text-primary mb-3">Cozymov</h2>
+      <div className="card p-4 register-card">
+        <div className="register-marca"><Marca tamano={40} /></div>
         <h1 className="text-center mb-3 titulo-icono">
           <i className="bi bi-google" aria-hidden="true" /> Completa tu registro
         </h1>
@@ -131,7 +132,7 @@ export default function CompletarRegistroGoogle({ correo, nombres }) {
               aceptado={aceptaTerminos}
               onChange={setAceptaTerminos}
               disabled={guardando}
-              texto="los términos y condiciones de uso de Cozymov"
+              texto="los términos y condiciones de uso de DomisRous"
             />
             <AceptarTerminos
               id="acepta-datos"

@@ -1,4 +1,4 @@
-// Muestra la Política de privacidad de Cozymov.
+// Muestra la Política de privacidad de DomisRous.
 import { SECCIONES_PRIVACIDAD } from "../constants/privacidad";
 import DocumentoLegal from "./DocumentoLegal";
 

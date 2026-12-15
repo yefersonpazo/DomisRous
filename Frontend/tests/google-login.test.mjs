@@ -14,9 +14,9 @@ test("origenPublico usa el dominio del callback configurado", () => {
   const config = {
     clientId: "id",
     clientSecret: "secreto",
-    redirectUri: "https://cozymov.com/api/auth/google/callback",
+    redirectUri: "https://domisrous.com/api/auth/google/callback",
   };
-  assert.equal(origenPublico("http://localhost:3000", config), "https://cozymov.com");
+  assert.equal(origenPublico("http://localhost:3000", config), "https://domisrous.com");
   assert.equal(origenPublico("http://localhost:3000", null), "http://localhost:3000");
   assert.equal(
     origenPublico("http://localhost:3000", { ...config, redirectUri: "no es url" }),

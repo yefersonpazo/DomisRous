@@ -8,6 +8,7 @@ import { useLogin } from '../hooks/useLogin';
 import BotonVerContrasena from '../../../components/BotonVerContrasena';
 import BotonGoogle from '../../../components/BotonGoogle';
 import useInstalacionApp from '../../../hooks/useInstalacionApp';
+import Marca from '../../../components/Marca';
 
 /**
  * Renderiza el formulario de acceso a la aplicación.
@@ -28,19 +29,24 @@ function Login({ errorGoogle = '' }) {
     const { disponible: puedeInstalar, instalar } = useInstalacionApp();
 
     return (
-        <>
-        <div className="container min-vh-100 d-flex justify-content-center align-items-center">
-            <div className="contenedor d-flex flex-column justify-content-center align-items-center p-4">
+        <main className="acceso">
+            <section className="acceso-portada" aria-label="Qué es DomisRous">
+                <Marca tamano={44} />
+                <p className="acceso-lema">Tus mandados, de barrio a barrio.</p>
+                <ul className="acceso-puntos">
+                    <li><i className="bi bi-geo-alt-fill" aria-hidden="true" /> Recogemos donde digas</li>
+                    <li><i className="bi bi-lightning-charge-fill" aria-hidden="true" /> Entregamos en minutos</li>
+                    <li><i className="bi bi-cash-coin" aria-hidden="true" /> Pagas al recibir</li>
+                </ul>
+            </section>
 
-                {/* Logo */}
-                <div className="logo mb-3">
-                    COZYMOV
+            <div className="contenedor">
+                <div className="acceso-marca-movil">
+                    <Marca tamano={40} />
                 </div>
 
-                {/* Título */}
-                <h5 className="titulo mb-4">
-                    Iniciar sesión
-                </h5>
+                <h1 className="titulo">Inicia sesión</h1>
+                <p className="acceso-subtitulo">Pide un domicilio o empieza a repartir.</p>
 
                 {/* Formulario */}
                 <form id="formularioLogin" className="formulario" onSubmit={handleSubmit}>
@@ -55,7 +61,7 @@ function Login({ errorGoogle = '' }) {
                             type="email"
                             className="form-control"
                             id="correo"
-                            placeholder="Ingrese su correo"
+                            placeholder="tucorreo@ejemplo.com"
                             value={correo}
                             onChange={(e) => {
                                 setCorreo(e.target.value);
@@ -78,7 +84,7 @@ function Login({ errorGoogle = '' }) {
                                 type={verContrasena ? 'text' : 'password'}
                                 className="form-control"
                                 id="contrasena"
-                                placeholder="Ingrese su contraseña"
+                                placeholder="Tu contraseña"
                                 value={contrasena}
                                 onChange={(e) => {
                                     setContrasena(e.target.value);
@@ -108,14 +114,10 @@ function Login({ errorGoogle = '' }) {
                     )}
 
                     {/* Botones */}
-                    <div className="d-grid gap-3">
+                    <div className="d-grid gap-2">
                         <button type="submit" className="btn btn-login" disabled={cargando} aria-busy={cargando}>
                             Iniciar sesión
                         </button>
-
-                        <Link href="/register" className="btn btn-crear">
-                            Registrarse
-                        </Link>
 
                         <div className="separador-google" role="separator" aria-label="o">
                             <span>o</span>
@@ -123,19 +125,21 @@ function Login({ errorGoogle = '' }) {
 
                         <BotonGoogle texto="Continuar con Google" deshabilitado={cargando} />
 
+                        <p className="acceso-registro">
+                            ¿Aún no tienes cuenta? <Link href="/register">Regístrate</Link>
+                        </p>
+
                         {puedeInstalar && (
                             <button type="button" className="btn btn-instalar-app" onClick={instalar}>
                                 <i className="bi bi-download me-2" aria-hidden="true" />
-                                Instalar app en el celular
+                                Instalar DomisRous en el celular
                             </button>
                         )}
                     </div>
 
                 </form>
-
             </div>
-        </div>
-        </>
+        </main>
     );
 }
 

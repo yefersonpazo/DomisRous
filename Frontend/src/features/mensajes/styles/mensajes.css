@@ -2,7 +2,10 @@
 .msj-panel {
   padding: 0;
   overflow: hidden;
-  border-radius: 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .msj-cabecera {
@@ -12,11 +15,12 @@
   gap: 12px;
   padding: 14px 18px;
   color: #fff;
-  background: linear-gradient(135deg, #4fb4ee, #3867a9);
+  background: linear-gradient(135deg, #c2410c, #9a3412);
 }
 
 .msj-cabecera h4,
 .msj-cabecera h5 {
+  min-width: 0;
   margin: 0;
   color: #fff;
   font-weight: 800;
@@ -25,31 +29,25 @@
 .msj-cabecera .btn {
   min-height: 36px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: #fff;
-  color: #244b7a;
+  color: #9a3412;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.msj-cabecera .btn:hover,
+.msj-cabecera .btn:focus-visible {
+  background: #ffedd5;
+  color: #7c2d12;
 }
 
 .msj-cabecera .btn-nuevo {
-  background: #ffe08a;
+  background: #ffedd5;
 }
 
 .msj-cuerpo {
   padding: 16px 18px 18px;
-}
-
-.msj-viaje-aviso {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-  margin-bottom: 12px;
-  padding: 10px 14px;
-  border-radius: 12px;
-  background: #eef6fd;
-  color: #244b7a;
-  font-size: 0.92rem;
 }
 
 .msj-avatar {
@@ -63,13 +61,14 @@
   font-weight: 800;
   font-size: 1.1rem;
   color: #fff;
-  background: linear-gradient(135deg, #5fd3a0, #2aa7a1);
+  background: linear-gradient(135deg, #15803d, #166534);
 }
 
 .msj-avatar-chico {
   width: 38px;
   height: 38px;
   font-size: 0.95rem;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.6);
 }
 
 .msj-item {
@@ -80,14 +79,16 @@
   margin-bottom: 10px;
   padding: 12px 14px;
   text-align: left;
-  border: 1px solid rgba(79, 180, 238, 0.35);
-  border-radius: 16px;
-  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--foreground);
+  transition: border-color 0.15s ease, transform 0.15s ease;
 }
 
 .msj-item:hover {
-  border-color: #4fb4ee;
-  transform: translateY(-2px);
+  border-color: var(--brand);
+  transform: translateY(-1px);
 }
 
 .msj-item-texto {
@@ -99,7 +100,7 @@
 
 .msj-item-nombre {
   font-weight: 700;
-  color: #0b1922;
+  color: var(--foreground);
 }
 
 .msj-item-sub {
@@ -107,24 +108,24 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 0.88rem;
-  color: #6b7683;
+  color: var(--muted);
 }
 
 .msj-insignia {
   min-width: 26px;
   padding: 3px 9px;
   text-align: center;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 0.8rem;
   font-weight: 700;
   color: #fff;
-  background: #e0547e;
+  background: #b91c1c;
 }
 
 .msj-chip-abrir {
   font-size: 0.82rem;
   font-weight: 700;
-  color: #3867a9;
+  color: var(--brand);
   white-space: nowrap;
 }
 
@@ -135,12 +136,12 @@
   gap: 6px;
   padding: 30px 12px;
   text-align: center;
-  color: #6b7683;
+  color: var(--muted);
 }
 
 .msj-vacio .bi {
   font-size: 2.6rem;
-  color: #4fb4ee;
+  color: var(--brand-vivo);
 }
 
 .msj-buscador {
@@ -153,22 +154,22 @@
   top: 50%;
   left: 14px;
   transform: translateY(-50%);
-  color: #3867a9;
+  color: var(--brand);
 }
 
 .msj-buscador .form-control {
   padding-left: 40px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 
 /* Conversación */
 .msj-hilo {
-  height: 360px;
+  height: min(52vh, 420px);
   overflow-y: auto;
   padding: 14px;
-  border-radius: 14px;
-  background: #eaf6ff;
-  border: 1px solid rgba(79, 180, 238, 0.3);
+  border-radius: var(--radius-md);
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
 }
 
 .msj-fila {
@@ -187,7 +188,7 @@
   padding: 9px 14px;
   border-radius: 18px;
   word-break: break-word;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+  box-shadow: 0 1px 3px rgba(28, 25, 23, 0.08);
 }
 
 .msj-burbuja p {
@@ -197,13 +198,13 @@
 
 .msj-burbuja-mio {
   color: #fff;
-  background: linear-gradient(135deg, #4fb4ee, #3867a9);
+  background: #c2410c;
   border-bottom-right-radius: 4px;
 }
 
 .msj-burbuja-otro {
-  color: #0b1922;
-  background: #fff;
+  color: var(--foreground);
+  background: var(--surface);
   border-bottom-left-radius: 4px;
 }
 
@@ -211,7 +212,7 @@
   margin-top: 2px;
   text-align: right;
   font-size: 0.72rem;
-  opacity: 0.75;
+  opacity: 0.8;
 }
 
 /* Doble marca: el destinatario ya abrió la conversación. */
@@ -226,7 +227,7 @@
 }
 
 .msj-form .form-control {
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding-left: 18px;
 }
 
@@ -236,10 +237,14 @@
   gap: 8px;
   padding: 0 20px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-weight: 700;
   color: #fff;
-  background: linear-gradient(135deg, #4fb4ee, #3867a9);
+  background: #c2410c;
+}
+
+.msj-enviar:hover:not(:disabled) {
+  background: #9a3412;
 }
 
 .msj-enviar:disabled {
@@ -247,48 +252,36 @@
 }
 
 /* ───────── Modo oscuro (paleta en app/tema-oscuro.css) ───────── */
-html[data-tema="oscuro"] .msj-cabecera,
-html[data-tema="oscuro"] .msj-burbuja-mio,
-html[data-tema="oscuro"] .msj-enviar {
-  background: linear-gradient(135deg, #2b6cb0, #24477a);
+html[data-tema="oscuro"] .msj-cabecera {
+  background: linear-gradient(135deg, #9a3412, #7c2d12);
 }
-html[data-tema="oscuro"] .msj-viaje-aviso {
-  background: var(--brand-soft);
-  color: #d7e9fb;
-}
-html[data-tema="oscuro"] .msj-avatar {
-  background: linear-gradient(135deg, #187a61, #17706b);
-}
-html[data-tema="oscuro"] .msj-item {
-  border-color: var(--borde-acento);
-  background: var(--surface);
-  color: var(--foreground);
-}
-html[data-tema="oscuro"] .msj-item:hover {
-  border-color: #4fb4ee;
-}
-html[data-tema="oscuro"] .msj-item-nombre {
-  color: var(--foreground);
-}
-html[data-tema="oscuro"] .msj-item-sub,
-html[data-tema="oscuro"] .msj-vacio {
-  color: var(--muted);
-}
-html[data-tema="oscuro"] .msj-insignia {
-  background: #c43a64;
-}
-html[data-tema="oscuro"] .msj-chip-abrir,
-html[data-tema="oscuro"] .msj-buscador .bi {
+html[data-tema="oscuro"] .msj-cabecera .btn {
+  background: var(--surface-raised);
   color: var(--texto-acento);
 }
-html[data-tema="oscuro"] .msj-hilo {
-  background: #0f1824;
-  border-color: rgba(79, 180, 238, 0.25);
+html[data-tema="oscuro"] .msj-cabecera .btn:hover,
+html[data-tema="oscuro"] .msj-cabecera .btn:focus-visible {
+  background: var(--surface-hover);
+  color: #fff;
+}
+html[data-tema="oscuro"] .msj-avatar {
+  background: linear-gradient(135deg, #166534, #14532d);
+}
+html[data-tema="oscuro"] .msj-item:hover {
+  border-color: var(--texto-acento);
+}
+html[data-tema="oscuro"] .msj-chip-abrir,
+html[data-tema="oscuro"] .msj-buscador .bi,
+html[data-tema="oscuro"] .msj-vacio .bi {
+  color: var(--texto-acento);
+}
+html[data-tema="oscuro"] .msj-burbuja-mio,
+html[data-tema="oscuro"] .msj-enviar {
+  background: #9a3412;
 }
 html[data-tema="oscuro"] .msj-burbuja {
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
 }
 html[data-tema="oscuro"] .msj-burbuja-otro {
-  color: var(--foreground);
   background: var(--surface-raised);
 }

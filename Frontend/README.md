@@ -1,55 +1,64 @@
-# Cozymov
+# DomisRous
 
-Cozymov es una aplicación Next.js para coordinar viajes compartidos entre
-integrantes de una comunidad universitaria. El proyecto utiliza **App Router**:
-las rutas viven en `app/`, mientras que la interfaz y las reglas de cada dominio
-se organizan en `src/features/`.
+DomisRous es una aplicación Next.js de domicilios y mandados punto a punto en
+Valledupar. Un cliente pide que se recoja algo en un barrio y se entregue en
+otro, y un domiciliario aprobado lo acepta y lo lleva. La misma cuenta puede
+pedir (modo **Pedir**) y, si su vehículo está verificado, repartir (modo
+**Repartir**).
+
+El proyecto utiliza **App Router**: las rutas viven en `app/`, y la interfaz y
+las reglas de cada dominio se organizan en `src/features/`.
 
 ## Estructura
 
 ```text
 Frontend/
 ├── app/                         # Rutas de página y endpoints HTTP de Next.js
-│   ├── api/
-│   │   ├── login/               # Inicio y cierre de sesión
-│   │   ├── mensajes/            # Consulta y envío de mensajes
-│   │   ├── registro/            # Creación de cuentas
-│   │   ├── vehiculo/            # Registro y consulta de vehículos
-│   │   └── viajes/              # Publicación, búsqueda y reservas
-│   ├── menu/                    # Página protegida del menú principal
-│   ├── register/                # Página de registro
-│   ├── layout.tsx               # Layout raíz, metadatos y estilos globales
-│   └── page.tsx                 # Página de inicio e inicio de sesión
+│   ├── api/                     # Proxy autenticado hacia el backend (login, registro,
+│   │                            # mensajes, vehiculo, perfil, admin, reportes...)
+│   ├── menu/                    # Página protegida: la plataforma
+│   ├── register/                # Registro con correo o con Google
+│   ├── terminos/ privacidad/    # Textos legales
+│   ├── layout.tsx               # Layout raíz, fuente, metadatos y tema
+│   └── page.tsx                 # Inicio de sesión
 ├── src/
 │   ├── features/
-│   │   ├── buscar-viajes/       # Búsqueda, resultados y orden por similitud
-│   │   ├── login/               # Formulario, hook y validaciones de acceso
-│   │   ├── mensajes/            # Contactos, conversaciones y envío
-│   │   ├── menu-principal/      # Navegación, panel inicial y estilos del menú
-│   │   ├── ofrecer-viajes/      # Vehículos, publicación y datos de ruta
-│   │   ├── perfil-configuracion/# Perfil y configuración del usuario
-│   │   ├── register/            # Formulario, hook y validaciones de registro
-│   │   └── viajes/              # Tipos y validaciones de viajes
+│   │   ├── plataforma/          # Armazón: barras, cambio de modo, navegación, Cuenta
+│   │   ├── pedidos/             # Dominio de pedidos, servicio de datos y piezas comunes
+│   │   ├── cliente/             # Inicio, pedir en 3 pasos, mis pedidos y seguimiento
+│   │   ├── domiciliario/        # Disponibles, entrega activa y ganancias
+│   │   ├── vehiculo/            # Registro y verificación del domiciliario
+│   │   ├── administracion/      # Verificación de domiciliarios y reportes
+│   │   ├── mensajes/ calificaciones/ reportes/ perfil-publico/
+│   │   ├── configuracion/       # Perfil, seguridad, vehículo, teléfonos y apariencia
+│   │   ├── login/ register/ legal/
+│   ├── components/              # Piezas compartidas (Marca, pantalla de carga...)
 │   ├── hooks/                   # Hooks compartidos entre features
-│   └── lib/                     # API del backend y utilidades de sesión
-├── public/                      # Imágenes y otros recursos públicos
-└── README_BASE_DATOS.md         # Documentación de configuración de la base
+│   └── lib/                     # API del backend, sesión, tema, tiempo real, PWA
+├── public/                      # Íconos, service worker y barrios de Valledupar
+└── tests/                       # Pruebas con node:test
 ```
+
+### Datos de pedidos
+
+El backend aún no tiene pedidos. Mientras tanto,
+`src/features/pedidos/servicios/servicioPedidos.js` los guarda en
+`localStorage` y simula clientes y domiciliarios; la interfaz lo indica como
+«Modo demostración». Las vistas solo usan el contrato asíncrono del servicio,
+así que conectarlo a la API es cambiar la implementación en
+`servicios/index.js`.
+
+Para ver el modo **Repartir** hace falta un registro de domiciliario aprobado
+por un administrador (eso sí usa la API real `/api/vehiculo`).
 
 ### Organización dentro de una feature
 
-Cada dominio mantiene cerca los elementos que implementan su funcionalidad:
-
 - `components/`: componentes visuales del dominio.
 - `hooks/`: estado y comportamiento de interfaz reutilizable.
-- `services/`: coordinación de operaciones del dominio, cuando aplica.
-- `types/`: tipos e interfaces propios del dominio.
-- `validations/`: validación de datos de entrada del dominio.
+- `dominio/` y `servicios/`: reglas puras y acceso a datos, cuando aplica.
+- `types/` y `validations/`: tipos y validación de entrada.
 - `constants/`, `utils/` y `styles/`: datos de referencia, funciones auxiliares
   y estilos propios del dominio.
-
-Los archivos de `app/` conectan las rutas públicas con las páginas del feature
-correspondiente; las reglas de negocio y la interfaz se mantienen en `src/`.
 
 ## Desarrollo
 
@@ -63,5 +72,6 @@ Para verificar el proyecto:
 
 ```bash
 npm run lint
+npm test
 npm run build
 ```

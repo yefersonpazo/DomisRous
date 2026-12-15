@@ -1,32 +1,76 @@
-/* Estilos globales que complementan el layout raíz de la aplicación. */
+/* DomisRous: identidad visual y estilos compartidos.
+   Pensado primero para el celular. Paleta (contraste WCAG AA comprobado en tests/tema.test.mjs):
+   naranja de marca con texto blanco 5,2:1; verde de entregas 5:1; texto secundario 5,7:1.
+   El modo oscuro redefine estas variables en app/tema-oscuro.css. */
 @import "tailwindcss";
 
 :root {
-  --brand: #3867a9;
-  --brand-dark: #244b7a;
-  --brand-soft: #edf4fb;
-  --accent: #2aa7a1;
-  --background: #f7f8fa;
+  --brand: #c2410c;
+  --brand-dark: #9a3412;
+  --brand-vivo: #f97316; /* solo decorativo: no lleva texto encima */
+  --brand-soft: #ffedd5;
+  --brand-softer: #fff7ed;
+  --ink: #1c1917;
+  --ink-soft: #292524;
+  --accent: #15803d;
+  --accent-soft: #dcfce7;
+  --warning: #b45309;
+  --warning-soft: #fef3c7;
+  --danger: #b91c1c;
+  --danger-soft: #fee2e2;
+
+  --background: #faf7f4;
   --surface: #ffffff;
-  --surface-muted: #fafbfc;
-  --foreground: #17212b;
-  --muted: #6b7683;
-  --border: rgba(23, 33, 43, 0.11);
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.04);
-  --shadow-md: 0 2px 4px rgba(15, 23, 42, 0.04), 0 12px 32px rgba(15, 23, 42, 0.08);
-  --radius-sm: 10px;
-  --radius-md: 14px;
-  --radius-lg: 20px;
+  --surface-muted: #f6f1ec;
+  --surface-raised: #ffffff;
+  --surface-hover: #f3ece5;
+  --foreground: #1c1917;
+  --muted: #6b625b;
+  --border: rgba(28, 25, 23, 0.1);
+  --border-strong: rgba(28, 25, 23, 0.18);
+
+  --texto-acento: #c2410c;
+  --texto-exito: #15803d;
+  --texto-peligro: #b91c1c;
+
+  --shadow-sm: 0 1px 2px rgba(28, 25, 23, 0.05), 0 2px 8px rgba(28, 25, 23, 0.04);
+  --shadow-md: 0 2px 6px rgba(28, 25, 23, 0.05), 0 12px 28px rgba(28, 25, 23, 0.08);
+  --shadow-brand: 0 8px 22px rgba(194, 65, 12, 0.28);
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+
+  --alto-barra-superior: 64px;
+  --alto-barra-inferior: 68px;
+  --ancho-contenido: 1080px;
+
+  /* Bootstrap alineado con la marca */
+  --bs-primary: #c2410c;
+  --bs-primary-rgb: 194, 65, 12;
+  --bs-link-color: #c2410c;
+  --bs-link-color-rgb: 194, 65, 12;
+  --bs-link-hover-color: #9a3412;
+  --bs-link-hover-color-rgb: 154, 52, 18;
+  --bs-body-font-family: var(--font-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --bs-border-radius: 12px;
+  --bs-focus-ring-color: rgba(194, 65, 12, 0.25);
+
+  --swal2-confirm-button-background-color: #c2410c;
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
   margin: 0;
+  min-height: 100vh;
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
   font-size: 15px;
   line-height: 1.5;
-  min-height: 100vh;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -42,21 +86,6 @@ textarea {
   font: inherit;
 }
 
-button,
-a,
-.card,
-.config-card,
-.panel-lateral,
-.viaje-item,
-.actividad-item {
-  transition:
-    background-color 180ms ease,
-    border-color 180ms ease,
-    color 180ms ease,
-    box-shadow 180ms ease,
-    transform 180ms ease;
-}
-
 h1,
 h2,
 h3,
@@ -64,7 +93,8 @@ h4,
 h5,
 h6 {
   color: var(--foreground);
-  letter-spacing: -0.02em;
+  font-weight: 800;
+  letter-spacing: -0.025em;
   text-wrap: balance;
 }
 
@@ -72,36 +102,106 @@ p {
   color: var(--muted);
 }
 
+a {
+  color: var(--texto-acento);
+}
+
+:focus-visible {
+  outline: 3px solid rgba(194, 65, 12, 0.45);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ───────── Formularios ───────── */
+.form-label {
+  color: var(--foreground);
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
 .form-control,
 .form-select {
-  min-height: 44px;
-  border: 1px solid var(--border);
+  min-height: 48px;
+  border: 1.5px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  background: var(--surface);
+  background-color: var(--surface);
   color: var(--foreground);
-  font-size: 15px;
+  font-size: 16px; /* 16px evita el zoom automático de iOS al enfocar */
+}
+
+textarea.form-control {
+  min-height: 88px;
 }
 
 .form-control::placeholder {
-  color: #98a1ac;
+  color: #8a8079;
 }
 
 .form-control:focus,
 .form-select:focus {
-  border-color: rgba(56, 103, 169, 0.55);
-  box-shadow: 0 0 0 3px rgba(56, 103, 169, 0.12);
+  border-color: var(--brand);
+  box-shadow: 0 0 0 4px rgba(194, 65, 12, 0.14);
 }
 
+.form-control.is-invalid,
+.form-select.is-invalid {
+  border-color: var(--danger);
+}
+
+.invalid-feedback {
+  font-weight: 600;
+}
+
+.form-check-input:checked {
+  background-color: var(--brand);
+  border-color: var(--brand);
+}
+
+.form-check-input:focus {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 4px rgba(194, 65, 12, 0.14);
+}
+
+.form-text {
+  color: var(--muted);
+}
+
+/* ───────── Botones ───────── */
 .btn {
-  min-height: 44px;
+  min-height: 48px;
   border-radius: var(--radius-sm);
-  font-weight: 700;
+  font-weight: 800;
   font-size: 15px;
-  transition: 180ms ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms ease;
+}
+
+.btn-sm {
+  min-height: 36px;
+  font-size: 13px;
+  border-radius: 10px;
 }
 
 .btn:active {
-  transform: translateY(1px);
+  transform: scale(0.98);
 }
 
 .btn-primary,
@@ -109,32 +209,90 @@ p {
   border: 1px solid var(--brand);
   background: var(--brand);
   color: #fff;
-  box-shadow: 0 4px 12px rgba(56, 103, 169, 0.18);
+  box-shadow: var(--shadow-brand);
 }
 
 .btn-primary:hover,
-.btn-primary:focus,
+.btn-primary:focus-visible,
 .btn-success:hover,
-.btn-success:focus {
-  border-color: var(--brand-dark);
-  background: var(--brand-dark);
-  color: #fff;
-  transform: translateY(-1px);
-  box-shadow: 0 8px 18px rgba(56, 103, 169, 0.22);
+.btn-success:focus-visible,
+.btn-primary:active,
+.btn-success:active {
+  border-color: var(--brand-dark) !important;
+  background: var(--brand-dark) !important;
+  color: #fff !important;
 }
 
-.btn-outline-primary,
-.btn-outline-danger,
-.btn-outline-secondary {
-  border-width: 1px;
+.btn-primary:disabled,
+.btn-success:disabled {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: #fff;
+  opacity: 0.55;
+  box-shadow: none;
+}
+
+.btn-outline-primary {
+  border: 1.5px solid var(--brand);
+  color: var(--brand);
   background: var(--surface);
 }
 
+.btn-outline-primary:hover,
+.btn-outline-primary:focus-visible {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
+
+.btn-outline-secondary {
+  border: 1.5px solid var(--border-strong);
+  color: var(--foreground);
+  background: var(--surface);
+}
+
+.btn-outline-secondary:hover,
+.btn-outline-secondary:focus-visible {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+  color: var(--foreground);
+}
+
+.btn-outline-danger {
+  border-width: 1.5px;
+  background: var(--surface);
+}
+
+.btn-tinta {
+  background: var(--ink);
+  border: 1px solid var(--ink);
+  color: #fff;
+}
+
+.btn-tinta:hover,
+.btn-tinta:focus-visible {
+  background: #000;
+  border-color: #000;
+  color: #fff;
+}
+
+.btn-exito {
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  color: #fff;
+  box-shadow: 0 8px 22px rgba(21, 128, 61, 0.25);
+}
+
+.btn-exito:hover,
+.btn-exito:focus-visible {
+  background: #166534;
+  border-color: #166534;
+  color: #fff;
+}
+
+/* ───────── Superficies ───────── */
 .card,
-.config-card,
-.panel-lateral,
-.viaje-item,
-.actividad-item {
+.config-card {
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--surface);
@@ -144,291 +302,175 @@ p {
 .alert {
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
+}
+
+.badge {
+  border-radius: var(--radius-pill);
+  font-weight: 700;
 }
 
 .text-muted,
-.texto-secundario,
-.config-ayuda {
+.text-secondary,
+.text-body-secondary {
   color: var(--muted) !important;
 }
 
-.tabular,
-[data-numeric="true"],
-.viaje-hora-valor,
-.inicio-calificacion {
-  font-variant-numeric: tabular-nums;
+.text-primary {
+  color: var(--texto-acento) !important;
 }
 
-@media (max-width: 767px) {
-  body {
-    font-size: 15px;
+.config-ayuda {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* Vista de una sección de la plataforma. */
+.vista {
+  animation: aparecer 220ms ease both;
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
   }
-
-  .card,
-  .config-card,
-  .panel-lateral,
-  .viaje-item,
-  .actividad-item {
-    border-radius: var(--radius-sm);
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 
-/* ───────── Tema celeste con iconos ───────── */
-:root {
-  --cielo-1: #d6f0ff;
-  --cielo-2: #a9dcf8;
-  --cielo-3: #7cc7f0;
-  --brand-soft: #e3f3ff;
+/* Títulos de sección con icono de Bootstrap Icons. */
+.titulo-icono {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: clamp(20px, 5vw, 26px);
 }
 
-html body {
-  background:
-    radial-gradient(circle at 12% 8%, rgba(255, 255, 255, 0.85), transparent 20rem),
-    radial-gradient(circle at 90% 90%, rgba(255, 255, 255, 0.5), transparent 24rem),
-    linear-gradient(160deg, var(--cielo-1) 0%, var(--cielo-2) 55%, var(--cielo-3) 100%) fixed;
-}
-
-/* Iconos decorativos que flotan suavemente detrás del contenido */
-body::before,
-body::after {
-  position: fixed;
-  left: 0;
-  right: 0;
-  z-index: -2;
-  pointer-events: none;
-  font-family: "bootstrap-icons";
-  font-style: normal;
-  white-space: nowrap;
-  overflow: hidden;
-  color: #ffffff;
-  opacity: 0.5;
-}
-
-body::before {
-  content: "\f7e0\a0\a0\a0\a0\f29e\a0\a0\a0\a0\f3e7\a0\a0\a0\a0\f18d\a0\a0\a0\a0\f29e\a0\a0\a0\a0\f7e0\a0\a0\a0\a0\f5a1";
-  top: 14vh;
-  font-size: 54px;
-  letter-spacing: 6vw;
-  animation: deriva 40s linear infinite alternate;
-}
-
-body::after {
-  content: "\f415\a0\a0\a0\a0\f586\a0\a0\a0\a0\f87e\a0\a0\a0\a0\f249\a0\a0\a0\a0\f47e\a0\a0\a0\a0\f548\a0\a0\a0\a0\f586";
-  bottom: 10vh;
-  font-size: 44px;
-  letter-spacing: 7vw;
-  animation: deriva 55s linear infinite alternate-reverse;
-}
-
-@keyframes deriva {
-  from { transform: translateX(-6vw); }
-  to { transform: translateX(6vw); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  body::before,
-  body::after { animation: none; }
-}
-
-/* Fondos propios de cada pantalla pasan a transparente para ver el cielo */
-.menu-fondo,
-.register-page {
-  background: transparent !important;
-}
-
-/* Iconos en títulos y navegación */
 .titulo-icono > i.bi {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.letra-contenido {
+  color: var(--foreground);
+}
+
+.visually-hidden-focusable:focus {
+  position: fixed !important;
+  top: 8px;
+  left: 8px;
+  z-index: 2000;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: #fff;
+}
+
+/* SweetAlert2 con la identidad de la marca */
+.swal2-popup {
+  border-radius: var(--radius-lg) !important;
+  font-family: var(--font-sans), system-ui, sans-serif !important;
+}
+
+.swal2-styled.swal2-confirm {
+  background-color: var(--brand) !important;
+  border-radius: 12px !important;
+  font-weight: 800 !important;
+}
+
+.swal2-styled.swal2-cancel {
+  border-radius: 12px !important;
+  font-weight: 700 !important;
+}
+
+/* Leaflet: marcadores propios (divIcon). */
+.mapa-pin {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50% 50% 50% 6px;
+  transform: rotate(-45deg);
+  color: #fff;
+  font-weight: 800;
+  font-size: 14px;
+  border: 3px solid #fff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.mapa-pin > span {
+  transform: rotate(45deg);
+}
+
+.mapa-pin.pin-recogida {
+  background: var(--brand);
+}
+
+.mapa-pin.pin-entrega {
+  background: var(--ink);
+}
+
+.mapa-domiciliario {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--brand);
+  font-size: 20px;
+  border: 3px solid var(--brand);
+  box-shadow: 0 0 0 6px rgba(194, 65, 12, 0.2), 0 4px 12px rgba(0, 0, 0, 0.25);
+  animation: latido 1.8s ease-in-out infinite;
+}
+
+@keyframes latido {
+  50% {
+    box-shadow: 0 0 0 12px rgba(194, 65, 12, 0.08), 0 4px 12px rgba(0, 0, 0, 0.25);
+  }
+}
+
+/* ───────── Marca ───────── */
+.marca {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 1.9em;
-  height: 1.9em;
-  margin-right: 0.35em;
-  border-radius: 50%;
-  font-size: 0.7em;
-  color: #fff;
-  background: linear-gradient(135deg, #4fb4ee, var(--brand));
-  box-shadow: 0 4px 10px rgba(56, 103, 169, 0.28);
-  vertical-align: middle;
+  gap: 10px;
 }
 
-.topbar {
-  background: rgba(255, 255, 255, 0.78) !important;
-  border-bottom: 3px solid var(--cielo-3) !important;
+.marca svg {
+  flex-shrink: 0;
+  border-radius: 10px;
 }
 
-.logo-icono {
-  margin-right: 6px;
-  color: #ff6b6b;
-  display: inline-block;
-  animation: rebote 2.4s ease-in-out infinite;
+.marca-texto {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: var(--foreground);
 }
 
-@keyframes rebote {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-3px); }
+.marca-texto > span {
+  color: var(--brand);
 }
 
-.topbar-nav .nav-link {
-  display: inline-flex !important;
-  align-items: center;
-  gap: 7px;
-}
-
-.nav-icono {
-  font-size: 1.05rem;
-  transition: transform 200ms ease;
-}
-
-.topbar-nav .nav-link:hover .nav-icono {
-  transform: scale(1.25) rotate(-8deg);
-}
-
-.topbar-nav .nav-link:not(.active) .nav-icono {
-  color: #4fb4ee;
-}
-
-/* Contenedor principal y tarjetas con aire de nube */
-.bloque_contenido {
-  background: rgba(255, 255, 255, 0.9) !important;
-  border: 2px solid rgba(255, 255, 255, 0.9) !important;
-  backdrop-filter: blur(8px);
-  box-shadow: 0 18px 50px rgba(56, 120, 180, 0.22) !important;
-}
-
-.viaje-item,
-.panel-lateral,
-.actividad-item,
-.card,
-.config-card {
-  background: #ffffff !important;
-  border: 1px solid rgba(79, 180, 238, 0.35) !important;
-  border-left: 4px solid #4fb4ee !important;
-}
-
-.viaje-item:hover,
-.actividad-item:hover,
-.card:hover,
-.config-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 24px rgba(56, 120, 180, 0.2);
-}
-
-/* Botones con icono automático */
-.btn-reservar::before,
-.btn-primary[type="submit"]::before,
-.btn-outline-danger.btn-sm::before {
-  font-family: "bootstrap-icons";
-  margin-right: 7px;
-  font-weight: 400;
-  vertical-align: -1px;
-}
-
-.btn-reservar::before { content: "\f26a"; } /* check-circle-fill */
-.btn-primary[type="submit"]::before { content: "\f844"; } /* rocket-takeoff-fill */
-.btn-outline-danger.btn-sm::before { content: "\f5dd"; } /* trash-fill */
-
-.form-control:focus,
-.form-select:focus {
-  border-color: #4fb4ee;
-  box-shadow: 0 0 0 4px rgba(79, 180, 238, 0.25);
-}
-
-/* ───────── Rendimiento: sin blur ni fondo fijo; animaciones mínimas ───────── */
-html { background: var(--cielo-2); }
-
-html body {
-  background:
-    radial-gradient(circle at 12% 8%, rgba(255, 255, 255, 0.85), transparent 20rem),
-    linear-gradient(160deg, var(--cielo-1) 0%, var(--cielo-2) 55%, var(--cielo-3) 100%);
-  background-attachment: scroll;
-}
-
-body::before,
-body::after {
-  animation: none !important;
-  contain: strict;
-  height: 70px;
-}
-
-.topbar {
-  backdrop-filter: none !important;
-  background: rgba(255, 255, 255, 0.96) !important;
-}
-
-.bloque_contenido {
-  backdrop-filter: none !important;
-  background: #ffffff !important;
-  box-shadow: 0 6px 20px rgba(56, 120, 180, 0.18) !important;
-}
-
-/* Solo transiciones baratas en tarjetas */
-.card, .config-card, .panel-lateral, .viaje-item, .actividad-item {
-  transition: transform 160ms ease, border-color 160ms ease;
-}
-.viaje-item:hover, .actividad-item:hover, .card:hover, .config-card:hover {
+/* ───────── Piezas comunes de las vistas heredadas ───────── */
+.panel-lateral {
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
   box-shadow: var(--shadow-sm);
 }
 
-/* Tarjetas de viaje */
-.tarjeta-avatar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 46px;
-  height: 46px;
-  flex-shrink: 0;
-  align-self: center;
-  border-radius: 14px;
-  font-size: 1.3rem;
-  color: #fff;
-  background: linear-gradient(135deg, #4fb4ee, var(--brand));
-}
-.inicio-tarjeta .bi { color: #4fb4ee; }
-.inicio-tarjeta .inicio-calificacion .bi { color: #f5b301; }
-.inicio-datos dt .bi { color: #4fb4ee; margin-right: 4px; }
-.inicio-destacado h2 .bi { color: #f5b301; }
-
-/* Botón para volver (menú y registro): estático, nunca fijo sobre el contenido. */
-.btn-volver-vista {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 14px 6px 10px;
-  border: 1px solid rgba(23, 33, 43, 0.14);
-  border-radius: 999px;
-  background: #ffffff;
-  color: inherit;
-  font-weight: 600;
-  font-size: 0.9rem;
-  text-decoration: none;
-  cursor: pointer;
-  transition: background-color 0.15s ease;
-}
-
-/* El desplazamiento va en la flecha, no en el botón: si el botón se moviera, el puntero (o el
-   dedo) quedaría fuera de él, se perdería el hover y el botón temblaría de un lado a otro. */
-.btn-volver-vista .bi {
-  transition: transform 0.15s ease;
-}
-
-@media (hover: hover) {
-  .btn-volver-vista:hover {
-    background: rgba(23, 33, 43, 0.05);
-    color: inherit;
-  }
-
-  .btn-volver-vista:hover .bi {
-    transform: translateX(-2px);
-  }
-}
-
-.btn-volver-vista:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
-}
-
-.btn-volver-vista .bi {
-  font-size: 1.1rem;
+.texto-secundario {
+  color: var(--muted) !important;
 }

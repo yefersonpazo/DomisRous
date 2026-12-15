@@ -48,7 +48,7 @@ export function useLogin() {
         return;
       }
 
-      window.sessionStorage.setItem("cozymov-usuario-id", resultado.usuario.id);
+      window.sessionStorage.setItem("domisrous-usuario-id", resultado.usuario.id);
       void Swal.fire({
         title: "Iniciando sesión",
         text: "Estamos validando tus datos.",

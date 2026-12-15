@@ -20,7 +20,7 @@ function obtenerIdUsuario() {
 }
 
 /** Clave de sessionStorage donde se guarda el id de la sesión. */
-export const CLAVE_ID_USUARIO = "cozymov-usuario-id";
+export const CLAVE_ID_USUARIO = "domisrous-usuario-id";
 
 /**
  * Alinea sessionStorage con la sesión que verificó el servidor (la cookie).

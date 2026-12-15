@@ -21,7 +21,7 @@ function notificarNavegador(chat, alAbrirRef) {
   const { titulo } = textoAvisoMensajes([chat]);
   void mostrarNotificacion(titulo, {
     cuerpo: resumirMensaje(chat.texto),
-    etiqueta: `cozymov-mensaje-${chat.id}`,
+    etiqueta: `domisrous-mensaje-${chat.id}`,
     alHacerClic: () => alAbrirRef.current?.({ id: chat.id, nombre: chat.nombre }),
   });
 }

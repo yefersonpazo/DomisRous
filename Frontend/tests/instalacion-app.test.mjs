@@ -111,7 +111,7 @@ test("se captura desde el arranque y el botón está en el menú y en el login",
   const instrumentacion = readFileSync(new URL("../instrumentation-client.ts", import.meta.url), "utf8");
   assert.match(instrumentacion, /instalacionApp\.capturar\(window\)/);
   for (const archivo of [
-    "../src/features/menu-principal/components/SidebarMenu.jsx",
+    "../src/features/plataforma/components/Cuenta.jsx",
     "../src/features/login/components/Login.jsx",
   ]) {
     const codigo = readFileSync(new URL(archivo, import.meta.url), "utf8");

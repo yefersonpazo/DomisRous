@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Register from "../../src/features/register/components/Register";
 
 export const metadata: Metadata = {
-  title: "Crear cuenta | Cozymov",
+  title: "Crear cuenta | DomisRous",
 };
 
 /**

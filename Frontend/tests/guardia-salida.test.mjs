@@ -4,7 +4,7 @@ import { test } from "node:test";
 import {
   MARCA_GUARDIA,
   instalarGuardiaSalida,
-} from "../src/features/menu-principal/utils/guardiaSalida.js";
+} from "../src/features/plataforma/utils/guardiaSalida.js";
 
 /** Ventana falsa: registra los pushState y go, y deja disparar eventos a mano. */
 function crearVentana({ activada = true } = {}) {

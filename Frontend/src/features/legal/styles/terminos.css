@@ -1,12 +1,27 @@
+/* Páginas públicas de Términos y Privacidad. */
 .terminos-pagina {
+  min-height: 100vh;
   display: flex;
   justify-content: center;
   align-items: flex-start;
   padding: 24px 0;
+  background:
+    radial-gradient(circle at 10% 0%, rgba(249, 115, 22, 0.12), transparent 24rem),
+    var(--background);
 }
 
 .terminos-tarjeta {
   width: min(850px, calc(100% - 2rem));
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+}
+
+.terminos-marca {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 12px;
 }
 
 .terminos-indice {
@@ -14,11 +29,11 @@
   flex-direction: column;
   gap: 4px;
   padding-bottom: 16px;
-  border-bottom: 1px solid #d9dee5;
+  border-bottom: 1px solid var(--border);
 }
 
 .terminos-indice a {
-  color: #244b7a;
+  color: var(--brand-dark);
   font-size: 0.9rem;
   text-decoration: none;
 }
@@ -33,7 +48,7 @@
 }
 
 .terminos-seccion h2 {
-  color: #244b7a;
+  color: var(--brand-dark);
 }
 
 .terminos-seccion li {
@@ -43,13 +58,12 @@
 .terminos-contacto {
   margin-top: 8px;
   padding-top: 16px;
-  border-top: 1px solid #d9dee5;
+  border-top: 1px solid var(--border);
 }
 
 /* ───────── Modo oscuro (paleta en app/tema-oscuro.css) ───────── */
-html[data-tema="oscuro"] .terminos-indice,
-html[data-tema="oscuro"] .terminos-contacto {
-  border-color: rgba(160, 190, 225, 0.22);
+html[data-tema="oscuro"] .terminos-pagina {
+  background: var(--background);
 }
 html[data-tema="oscuro"] .terminos-indice a,
 html[data-tema="oscuro"] .terminos-seccion h2 {

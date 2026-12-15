@@ -20,8 +20,8 @@ registerHooks({
   },
 });
 
-const { MAX_TAMANO_ARCHIVO_BYTES } = await import("../src/features/ofrecer-viajes/constants/vehiculos.ts");
-const { validarArchivoVehiculo } = await import("../src/features/ofrecer-viajes/validations/vehiculos.ts");
+const { MAX_TAMANO_ARCHIVO_BYTES } = await import("../src/features/vehiculo/constants/vehiculos.ts");
+const { validarArchivoVehiculo } = await import("../src/features/vehiculo/validations/vehiculos.ts");
 
 const archivo = (type, size = 1024) => ({ type, size });
 
