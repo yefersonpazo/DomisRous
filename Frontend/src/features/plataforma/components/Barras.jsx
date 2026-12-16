@@ -4,6 +4,7 @@
 // barra inferior de pestañas para el celular.
 import Image from "next/image";
 import Marca from "../../../components/Marca";
+import MotoIcon from "../../../components/MotoIcon";
 import { usePerfil } from "../../configuracion/context/PerfilContext";
 import { MODOS, NAVEGACION } from "../constants/navegacion";
 
@@ -37,7 +38,7 @@ export function BarraSuperior({ modo, vista, insignias, onNavegar, onCambiarModo
         <div className="cambio-modo" role="radiogroup" aria-label="Modo de uso">
           {[
             { id: MODOS.CLIENTE, etiqueta: "Pedir", icono: "bi-bag" },
-            { id: MODOS.DOMICILIARIO, etiqueta: "Repartir", icono: "bi-scooter" },
+            { id: MODOS.DOMICILIARIO, etiqueta: "Repartir", icono: "moto" },
           ].map((opcion) => (
             <button
               key={opcion.id}
@@ -47,7 +48,7 @@ export function BarraSuperior({ modo, vista, insignias, onNavegar, onCambiarModo
               className={modo === opcion.id ? "activo" : undefined}
               onClick={() => modo !== opcion.id && onCambiarModo(opcion.id)}
             >
-              <i className={`bi ${opcion.icono}`} aria-hidden="true" />
+              {opcion.icono === "moto" ? <MotoIcon size={21} /> : <i className={`bi ${opcion.icono}`} aria-hidden="true" />}
               <span>{opcion.etiqueta}</span>
             </button>
           ))}

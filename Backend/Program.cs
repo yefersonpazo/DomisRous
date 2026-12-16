@@ -186,7 +186,7 @@ if (app.Environment.IsDevelopment())
 
     app.UseSwaggerUI(options =>
     {
-        options.SwaggerEndpoint("/openapi/v1.json", "Cozymov API v1");
+        options.SwaggerEndpoint("/openapi/v1.json", "DomisRous API v1");
     });
 }
 

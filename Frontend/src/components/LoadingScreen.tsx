@@ -3,6 +3,7 @@
 // Pantalla de bienvenida breve con la marca mientras carga la aplicación.
 import { useEffect, useState } from "react";
 import Marca from "./Marca";
+import MotoIcon from "./MotoIcon";
 import styles from "./LoadingScreen.module.css";
 
 /** Tiempo que se mantiene visible después de cargar la página. */
@@ -47,7 +48,7 @@ export default function LoadingScreen() {
         <p className={styles.lema}>Domicilios de barrio a barrio</p>
         <div className={styles.pista} aria-hidden="true">
           <span className={styles.moto}>
-            <i className="bi bi-scooter" />
+            <MotoIcon size={34} />
           </span>
         </div>
       </div>
