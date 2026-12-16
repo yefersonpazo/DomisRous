@@ -433,7 +433,7 @@ public class UsuariosController : ControllerBase
     //POST: api/Usuarios/LoginGoogle
     // Solo lo invoca el servidor de Next.js (X-Internal-Api-Key) después de
     // validar el ID token de Google. No crea cuentas: únicamente identifica o
-    // vincula una cuenta Cozymov existente.
+    // vincula una cuenta DomisRous existente.
     [HttpPost("LoginGoogle")]
     public async Task<ActionResult<UsuariosDTO>> LoginGoogle(
         UsuariosLoginGoogleDTO datos,
@@ -467,7 +467,7 @@ public class UsuariosController : ControllerBase
                 .FirstOrDefaultAsync(u => u.Correo.ToLower() == correo, cancellationToken);
             if (usuario == null)
             {
-                return NotFound("No existe una cuenta de Cozymov con ese correo. Regístrate primero.");
+                return NotFound("No existe una cuenta de DomisRous con ese correo. Regístrate primero.");
             }
 
             _context.IdentidadesExternas.Add(new IdentidadExterna

@@ -4,7 +4,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 namespace Backend.Models;
 
 /// <summary>
-/// Vincula una cuenta de Cozymov con la identidad estable de un proveedor
+/// Vincula una cuenta de DomisRous con la identidad estable de un proveedor
 /// externo (por ejemplo, el <c>sub</c> de Google).
 /// </summary>
 [Table("identidad_externa")]

@@ -11,7 +11,7 @@ Navegador ──> Vercel (Next.js) ──X-Internal-Api-Key──> Render (API) 
 
 ## 1. Preparar Supabase
 
-1. Crea un proyecto para DomisRous. No reutilices la base de Cozymov.
+1. Crea un proyecto para DomisRous. No reutilices ninguna base heredada.
 2. En **Storage**, crea dos buckets:
    - uno **privado** para los documentos de los vehículos (por ejemplo, `documentos`);
    - uno **público** para las fotos de perfil (por ejemplo, `perfiles`).

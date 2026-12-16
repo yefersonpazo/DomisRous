@@ -4,6 +4,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import MotoIcon from "../../../components/MotoIcon";
 import { CLAVE_ID_USUARIO } from "../../../hooks/useSessionUserId";
 import useInstalacionApp from "../../../hooks/useInstalacionApp";
 import { usePerfil } from "../../configuracion/context/PerfilContext";
@@ -87,7 +88,7 @@ export default function Cuenta({ modo, esAdministrador, estadoDomiciliario, onNa
       </section>
 
       <button type="button" className={`tarjeta-modo modo-${otroModo}`} onClick={() => onCambiarModo(otroModo)}>
-        <i className={`bi ${otroModo === MODOS.DOMICILIARIO ? "bi-scooter" : "bi-bag-heart"}`} aria-hidden="true" />
+        {otroModo === MODOS.DOMICILIARIO ? <MotoIcon size={28} /> : <i className="bi bi-bag-heart" aria-hidden="true" />}
         <span>
           <strong>{otroModo === MODOS.DOMICILIARIO ? "Cambiar a modo domiciliario" : "Cambiar a modo cliente"}</strong>
           <small>{otroModo === MODOS.DOMICILIARIO ? "Acepta pedidos y gana por cada entrega." : "Pide domicilios y sigue tus pedidos."}</small>
